@@ -1,0 +1,52 @@
+name: Build satellite browser
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'docs/sat/index.html'
+      - 'docs/sat/core.js'
+      - 'docs/sat/app.js'
+      - 'docs/sat/style.css'
+      - 'tests/browser_sat.cjs'
+      - '.github/workflows/browser-sat.yml'
+permissions:
+  contents: write
+concurrency:
+  group: satellite-browser
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Vendor pinned SGP4 library
+        run: |
+          npm install --prefix "$RUNNER_TEMP/zlink" --no-audit --no-fund --ignore-scripts satellite.js@6.0.1
+          mkdir -p docs/sat/vendor
+          cp "$RUNNER_TEMP/zlink/node_modules/satellite.js/dist/satellite.min.js" docs/sat/vendor/
+          cp "$RUNNER_TEMP/zlink/node_modules/satellite.js/LICENSE"* docs/sat/vendor/
+      - name: Test browser calculation
+        run: |
+          node --check docs/sat/core.js
+          node --check docs/sat/app.js
+          node tests/browser_sat.cjs
+      - name: Publish local library
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/sat/vendor
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Vendor satellite.js 6.0.1 for local browser calculation"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zlink-satellite-browser
+          path: docs/sat
