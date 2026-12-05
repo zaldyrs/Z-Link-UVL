@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - '.github/workflows/factory-research.yml'
-      - 'tools/factory_inventory.py'
 permissions:
   contents: read
 jobs:
@@ -35,7 +34,7 @@ jobs:
         env:
           URL: ${{ matrix.url }}
         run: |
-          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 80 --max-filesize 104857600 --output "$RUNNER_TEMP/vendor.zip" "$URL"
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 536870912 --output "$RUNNER_TEMP/vendor.zip" "$URL"
       - name: Inspect metadata only
         run: python3 tools/factory_inventory.py "$RUNNER_TEMP/vendor.zip"
       - name: Remove vendor archive
