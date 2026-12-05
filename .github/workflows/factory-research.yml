@@ -1,0 +1,43 @@
+name: Factory recovery research
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/factory-research.yml'
+      - 'tools/factory_inventory.py'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: september-recovery
+            url: https://www.tyt888.com/uploads/file/20260922/20260922162437.zip
+          - name: december-uid
+            url: https://www.tyt888.com/uploads/file/20261202/20261202085413_1346.zip
+          - name: december-firmware
+            url: https://www.tyt888.com/uploads/file/20261203/20261203161545_3690.zip
+          - name: december-bluetooth
+            url: https://www.tyt888.com/uploads/file/20261203/20261203160441_0096.zip
+          - name: android-cps
+            url: https://www.tyt888.com/uploads/file/20261113/20261113141513_4362.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test offline parser
+        run: python3 tools/factory_inventory.py --test
+      - name: Download public vendor archive to temporary runner only
+        env:
+          URL: ${{ matrix.url }}
+        run: |
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 80 --max-filesize 104857600 --output "$RUNNER_TEMP/vendor.zip" "$URL"
+      - name: Inspect metadata only
+        run: python3 tools/factory_inventory.py "$RUNNER_TEMP/vendor.zip"
+      - name: Remove vendor archive
+        if: always()
+        run: rm -f "$RUNNER_TEMP/vendor.zip"
