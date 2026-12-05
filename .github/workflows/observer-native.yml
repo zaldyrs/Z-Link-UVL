@@ -1,0 +1,26 @@
+name: Observer package native integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/observer_sync.py'
+      - 'tools/zsat_services.py'
+      - 'scripts/build_passes.py'
+      - 'scripts/build_satellite_data.py'
+      - 'native/zsat*.c'
+      - 'tests/test_observer_native.py'
+      - '.github/workflows/observer-native.yml'
+permissions:
+  contents: read
+jobs:
+  observer-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'skyfield>=1.49,<2'
+      - run: python tools/observer_sync.py --test
+      - run: python tests/test_observer_native.py
