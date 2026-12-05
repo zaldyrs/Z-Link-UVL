@@ -21,7 +21,7 @@ typedef struct {
 typedef struct {uint8_t fault,cleanup_failed;} zbk4829_bus;
 void zbk4829_init(zbk4829_bus *);
 /* Return 1 read completed, 0 rejected, -1 fault. Output unchanged unless success.
- * Read command bit 1 is corroborated on other BK4829 hardware, not on TYT.
+ * Read command bit 7 high is corroborated on other BK4829 hardware, not on TYT.
  * allow_read must deny all access until board-specific evidence exists. */
 int zbk4829_read(zbk4829_bus *,zboard *,const zbk4829_ops *,unsigned address,uint16_t *out);
 #endif
