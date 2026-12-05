@@ -6,6 +6,8 @@ on:
   push:
     paths:
       - 'scripts/build_satellite_data.py'
+      - 'scripts/build_passes.py'
+      - 'native/zsat_reader.c'
       - '.github/workflows/satellite-data.yml'
 permissions:
   contents: write
@@ -15,7 +17,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,15 +25,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install SGP4 dependencies
+        run: python -m pip install 'skyfield>=1.49,<2'
       - name: Validate parser
         run: python scripts/build_satellite_data.py --test
       - name: Prepare satellite package
         run: python scripts/build_satellite_data.py
+      - name: Test SGP4 and binary format
+        run: python scripts/build_passes.py --test
+      - name: Compute orbital passes
+        run: python scripts/build_passes.py
+      - name: Validate native C reader
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -DZSAT_CLI native/zsat_reader.c -o /tmp/zsat_check
+          /tmp/zsat_check sat/data/passes-bogor.zsat
       - name: Publish to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sat/data/catalog.json sat/data/satellites.tle sat/data/manifest.json
+          git add sat/data/catalog.json sat/data/satellites.tle sat/data/manifest.json sat/data/passes-bogor.json sat/data/passes-bogor.zsat
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh validated satellite data"
           git push origin HEAD:main
