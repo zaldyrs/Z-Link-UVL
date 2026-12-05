@@ -1,0 +1,16 @@
+name: July factory baseline verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/july_baseline.py'
+      - '.github/workflows/july-baseline.yml'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/july_baseline.py --test
