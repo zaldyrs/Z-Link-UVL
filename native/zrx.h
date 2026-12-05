@@ -31,5 +31,7 @@ void zrx_init(zrx *);
 int zrx_tune(zrx *,zboard *,const zrx_ops *,zrx_request);
 int zrx_volume(zrx *,zboard *,const zrx_ops *,unsigned);
 int zrx_user_mute(zrx *,zboard *,const zrx_ops *,unsigned);
+/* Mute and discard selected frequency/sample; preserve volume/user preference. */
+int zrx_suspend(zrx *,zboard *,const zrx_ops *);
 int zrx_poll(zrx *,zboard *,const zrx_ops *);
 #endif
