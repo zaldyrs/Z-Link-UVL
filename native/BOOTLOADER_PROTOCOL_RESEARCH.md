@@ -13,3 +13,6 @@ Original July communication protocol V3.0 explicitly specifies application-mode 
 
 ## Next physical read
 tools/read_normal_identity.py implements only the documented E0 application-mode model inquiry. It checks VID/PID and requires explicit normal-mode confirmation; never send it to COM16 in bootloader mode. Prints firmware, resource version, model and hardware version; omits UID and serial. V3.0 says 71-byte response but lists fields through byte 81; validate both plausible lengths and report the observed one. Exact MCU may still not be disclosed. No claim that this query backs up calibration. No flash authorization.
+
+## Physical application identity result — 2026-12-05
+User's COM13 identity request returned an E1 frame of 91 wire bytes and 84 decoded payload bytes (excluding LRC), valid checksum, UVL-15W prefix, expected firmware string 3.09.21 within first 32 bytes, and expected prefix separators. ASCII 2.5.0 did not match the previously assumed hardware slice. Actual hardware field layout is unresolved. No raw response, UID or serial stored. New marker-only decoder tests possible ASCII and binary 2.5.0 representations at nearby offsets and fixed known MCU names; results remain candidates only. Application-mode transport is physically validated; bootloader C0/C1 commands have not been sent. Flash remains NO-GO.
