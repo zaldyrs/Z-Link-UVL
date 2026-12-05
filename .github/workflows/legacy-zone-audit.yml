@@ -1,0 +1,16 @@
+name: Legacy zone audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/legacy_zone_audit.py'
+      - '.github/workflows/legacy-zone-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/legacy_zone_audit.py --test
