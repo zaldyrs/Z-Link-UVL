@@ -6,6 +6,7 @@ on:
       - 'native/**'
       - 'tests/test_zpanel.c'
       - 'tests/test_zrx.c'
+      - 'tests/test_zbk4829_bus.c'
       - '.github/workflows/panel-integration.yml'
 permissions:
   contents: read
@@ -25,3 +26,6 @@ jobs:
 
           cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Inative native/zboard.c native/zrx.c tests/test_zrx.c -o /tmp/test-rx
           /tmp/test-rx
+
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Inative native/zboard.c native/zbk4829_bus.c tests/test_zbk4829_bus.c -o /tmp/test-bk4829
+          /tmp/test-bk4829
