@@ -10,13 +10,13 @@ static int fail(zpanel*p,zboard*b){
 static int ready(zpanel*p,zboard*b,const zpanel_ops*o){
  if(!p||!b)return 0;
  if(p->io_fault||b->state!=ZBOARD_READY)return 0;
- if(!o||!o->strip||!o->key||!o->rx_status)return fail(p,b);
+ if(!o)return fail(p,b);
  if(!zboard_poll(b))return fail(p,b);
  return 1;
 }
 int zpanel_frame(zpanel*p,zboard*b,const zpanel_ops*o,const zapp*a,uint16_t*buf,size_t cap){
  if(!ready(p,b,o))return 0;
- if(!a||!buf||cap<ZFB_WIDTH*ROWS)return fail(p,b);
+ if(!o->strip||!a||!buf||cap<ZFB_WIDTH*ROWS)return fail(p,b);
  for(unsigned y=0;y<ZFB_HEIGHT;y+=ROWS){
   zfb f;
   /* Clear strip even if a particular UI screen does not paint every pixel. */
@@ -31,15 +31,15 @@ int zpanel_frame(zpanel*p,zboard*b,const zpanel_ops*o,const zapp*a,uint16_t*buf,
 }
 int zpanel_step(zpanel*p,zboard*b,const zpanel_ops*o,zapp*a){
  if(!ready(p,b,o))return 0;
- if(!a)return fail(p,b);
- zpanel_rx sample={0};
+ if(!o->key||!o->rx_status||!a)return fail(p,b);
+ zpanel_rx sample={32767,255,255};
  int result=o->rx_status(o->ctx,&sample);
  if(!zboard_poll(b))return fail(p,b);
  if(result==0){p->rx_valid=0;p->rx=(zpanel_rx){0};}
  else if(result==1&&sample.rssi_dbm>=-160&&sample.rssi_dbm<=20&&sample.squelch_open<=1&&sample.audio_muted<=1){
   p->rx=sample;p->rx_valid=1;
  }else return fail(p,b);
- zui_key k=ZKEY_PTT;
+ zui_key k=(zui_key)255;
  result=o->key(o->ctx,&k);
  if(!zboard_poll(b))return fail(p,b);
  if(result==0)return 1;
