@@ -7,3 +7,6 @@ Second enumeration following requested update-mode entry showed VID 2E3C / PID 9
 Do not select a firmware port solely by VID/PID because normal and update modes share identifiers. For diagnosis, compare newly enumerated USB serial port and absence of application audio/HID; manually confirm factory update mode. Read-only enumeration is not a validated bootloader command protocol. Baud rate, handshake, flash addresses and integrity checks remain unknown. Do not send speculative serial frames, set RTS/DTR, erase or flash.
 
 Next: verify update mode LED/LCD state, power off and return to normal mode, confirm COM13 plus audio/HID. Continue static analysis of factory CPS; obtain matching recovery firmware and calibration preservation evidence. Flash status remains NO-GO.
+
+## Physical test completed
+User confirmed flashing LED in update mode. After power cycling normally, Windows again enumerated COM13, USB Input Device, UVL-15W Audio, USB Composite Device and HID-compliant consumer control, all status OK. Entry, USB mode change, and return to application USB mode are verified. This is not a recovery test following a firmware write, and does not establish application functionality beyond USB enumeration. No serial traffic or flashing performed. Next: offline CPS handshake analysis and verified non-writing identification only.
