@@ -60,3 +60,18 @@ int zruntime_mute(zruntime*r,zboard*b,const zrx_ops*o,zapp*a,unsigned v){
  if(result)a->rx=(zapp_rx_view){0};
  return result;
 }
+
+int zruntime_expire(zruntime*r,zboard*b,const zrx_ops*o,zapp*a,uint64_t now){
+ if(ready(r,b,a)!=1)return -1;
+ if(!r->have_time)return 0;
+ if(now<r->last_ms)return fail(r,b,a);
+ if(now-r->last_ms<=UINT64_C(500))return 1;
+ if(zrx_suspend(&r->receiver,b,o)!=1)return fail(r,b,a);
+ a->rx=(zapp_rx_view){0};return 0;
+}
+int zruntime_step_at(zruntime*r,zboard*b,const zrx_ops*o,const zpanel_ops*p,zapp*a,uint64_t now){
+ if(zruntime_expire(r,b,o,a,now)<0)return -1;
+ int result=zruntime_step(r,b,o,p,a);
+ if(result==1){r->last_ms=now;r->have_time=1;}
+ return result;
+}

@@ -48,7 +48,15 @@ int main(void){
  zapp_key(&a,ZKEY_AB);c=(capture){0};zapp_draw(&a,&canvas);assert(!c.live&&c.nostatus);
  assert(zruntime_step(&r,&b,&ro,&po,&a)==1&&m.tunes==4);
  a.radio.vfo[0]=(zchannel){0};assert(zruntime_step(&r,&b,&ro,&po,&a)==1&&m.muted&&a.rx.state==ZAPP_RX_NONE);
+ /* Timed service and expiration: a held stale sample must never remain live. */
+ assert(zradio_set_vfo(&a.radio,0,&va));
+ assert(zruntime_step_at(&r,&b,&ro,&po,&a,1000)==1&&a.rx.state==ZAPP_RX_LIVE);
+ assert(zruntime_expire(&r,&b,&ro,&a,1500)==1&&a.rx.state==ZAPP_RX_LIVE);
+ assert(zruntime_expire(&r,&b,&ro,&a,1501)==0&&m.muted&&a.rx.state==ZAPP_RX_NONE);
+ assert(zruntime_step_at(&r,&b,&ro,&po,&a,1502)==1&&a.rx.state==ZAPP_RX_LIVE);
+ assert(zruntime_expire(&r,&b,&ro,&a,1501)==-1&&r.fault&&a.rx.state==ZAPP_RX_FAULT);
+ zboard_init(&b,&bo);assert(zboard_start(&b));zruntime_init(&r);
  m.inhibited=0;assert(zruntime_step(&r,&b,&ro,&po,&a)==-1&&a.rx.state==ZAPP_RX_FAULT&&r.fault);
  c=(capture){0};zapp_draw(&a,&canvas);assert(c.fault&&!c.live);
- puts("VFO A/B, exact frequency rendering, memory rejection, no stale RSSI, audio preferences, PTT and fault integration PASS");return 0;
+ puts("VFO A/B, exact frequency rendering, memory rejection, no stale RSSI, audio preferences, PTT, timer expiry/rollback and fault integration PASS");return 0;
 }
