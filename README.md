@@ -1,9 +1,37 @@
-# Z-Link UVL — satellite data engine v0.0.9
+# Z-Link UVL — satellite data engine v0.1.0
 
-GitHub prepares public satellite data for the Z-Link UVL companion and future native firmware. This repository does not contain personal codeplugs, observer coordinates, vendor firmware, or credentials.
+GitHub processes public satellite orbital data for Z-Link companion software and future native firmware. No personal codeplug, device identifiers, vendor firmware or credentials are published.
 
-The scheduled workflow builds `sat/data/catalog.json`, `sat/data/satellites.tle`, `sat/data/manifest.json`. The catalog contains decoded orbital elements and candidate radio metadata, not a TYT factory codeplug. A verified native TYT TLE storage protocol is not available; no hardware upload is enabled. CI-T frequency control is a separate adapter, not raw TLE storage.
+## Automated output
 
-Run locally: `python scripts/build_satellite_data.py --test`, then `python scripts/build_satellite_data.py`. GitHub Actions refreshes every six hours and can be started manually. A failed refresh leaves the last committed snapshot unchanged; clients must check epoch and manifest age. Metadata is sourced from SatNOGS and is not proof that a transmitter is currently operational. No transmit frequencies are automatically programmed.
+The scheduled Actions workflow refreshes every six hours, validates TLE checksums and age, merges SatNOGS candidate downlinks, computes SGP4 predictions, and validates the compact package with a native C99 reader before publishing all files in one commit.
 
-Sources: https://celestrak.org/NORAD/documentation/gp-data-formats.php and https://db.satnogs.org/api/ .
+- sat/data/catalog.json: public orbital and radio candidate catalog
+- sat/data/satellites.tle: validated TLEs
+- sat/data/passes-bogor.json: 30-hour pass predictions, 5-degree minimum elevation, 15-second sampled geometry and reference RX Doppler
+- sat/data/passes-bogor.zsat: compact binary intended for the future native Z-Link firmware
+- sat/data/manifest.json: hashes, lengths, profile, pass count, validity
+
+The observer profile is a generic Bogor city reference (-6.60, 106.80, estimated altitude 250 m), not a live radio or personal position. The package has an explicit expiration determined by the prediction window and TLE age. A new geographic profile requires recalculation. Predictions are not proof of transmitter availability. Only candidate downlinks within 136–174 or 400–470 MHz are selected for the prediction package; all candidates remain in the catalog. The lowest fixed candidate downlink is used as a reference for Doppler only, never selected automatically on the radio. No TX commands.
+
+## Download to PC
+
+Run `python tools/download_satellite_package.py` to fetch and verify the package into sat-cache. No additional Python libraries are needed for this client. The server-side build uses Skyfield. On a hash mismatch (including a concurrent refresh), retry the download; never bypass validation. SHA-256 verifies consistency, not an independent signature.
+
+## Radio adapter status
+
+Factory UVL-15W TLE storage is not documented in the available evidence. ZSAT is **not a TYT-compatible factory DAT, FIR or codeplug**. No actual radio upload, CI-T command, Bluetooth characteristic write or firmware flash is enabled. The C reader is a host-tested native-format validator, not firmware for the unknown MCU. Future transport adapters must establish a verified radio protocol, capacity, recovery, and readback validation before any write.
+
+## Local build and test
+
+```
+python -m pip install "skyfield>=1.49,<2"
+python scripts/build_satellite_data.py --test
+python scripts/build_passes.py --test
+python scripts/build_satellite_data.py
+python scripts/build_passes.py
+cc -std=c99 -Wall -Wextra -Werror -DZSAT_CLI native/zsat_reader.c -o zsat_check
+./zsat_check sat/data/passes-bogor.zsat
+```
+
+Sources: https://celestrak.org/NORAD/documentation/gp-data-formats.php ; https://db.satnogs.org/api/ ; https://rhodesmill.org/skyfield/earth-satellites.html .
