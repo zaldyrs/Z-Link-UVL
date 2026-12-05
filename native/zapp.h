@@ -3,7 +3,13 @@
 #include "zui_draw.h"
 #include "zgps.h"
 #include "zchannel.h"
+typedef enum {ZAPP_RX_NONE,ZAPP_RX_WAIT,ZAPP_RX_LIVE,ZAPP_RX_UNSUPPORTED,ZAPP_RX_FAULT} zapp_rx_state;
 typedef struct {
+ uint32_t hz;int16_t rssi_dbm;
+ uint8_t state,side,narrow,squelch_open,muted,volume;
+} zapp_rx_view;
+typedef struct {
+ zapp_rx_view rx;
  zui_state ui;
  zradio_state radio;
  zchannel_db channels;
