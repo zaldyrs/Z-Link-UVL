@@ -12,7 +12,7 @@ static void rect(void*v,int x,int y,int w,int h,uint16_t col){
 }
 static void text(void*v,int x,int y,const char*s,uint16_t col,unsigned scale){
  capture*c=v;(void)col;assert(x>=0&&x<240&&y>=0&&y<320&&scale&&s);c->texts++;
- if(!strcmp(s,"145.500"))c->freq++;
+ if(!strcmp(s,"145.500000"))c->freq++;
  if(!strcmp(s,"NO GPS FIX"))c->no_gps++;
  if(!strcmp(s,"N0CALL-7"))c->station++;
 }
