@@ -1,0 +1,17 @@
+name: Versioned codeplug layout audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/codeplug_layout_audit.py'
+      - 'tools/july_codeplug_audit.py'
+      - '.github/workflows/codeplug-layout-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/codeplug_layout_audit.py --test
