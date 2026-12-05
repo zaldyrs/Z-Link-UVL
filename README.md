@@ -1,4 +1,4 @@
-# Z-Link UVL — satellite data engine v0.1.0
+# Z-Link UVL — satellite data engine v0.1.1
 
 GitHub processes public satellite orbital data for Z-Link companion software and future native firmware. No personal codeplug, device identifiers, vendor firmware or credentials are published.
 
@@ -35,3 +35,29 @@ cc -std=c99 -Wall -Wextra -Werror -DZSAT_CLI native/zsat_reader.c -o zsat_check
 ```
 
 Sources: https://celestrak.org/NORAD/documentation/gp-data-formats.php ; https://db.satnogs.org/api/ ; https://rhodesmill.org/skyfield/earth-satellites.html .
+
+## Observer-specific FM/APRS sync (v0.1.1)
+
+GitHub publishes `sat/data/fm-aprs.json` using curated AMSAT FM and 1200-baud APRS frequency pairs, a fresh TLE, unique mode-specific AMSAT catalog match and at least one Heard report in the previous seven days. Newer Not Heard or Telemetry Only reports exclude the mode. No reporter callsigns or grids are stored. This is a conservative initial whitelist, not an exhaustive satellite list; recent reports do not guarantee future repeater operation.
+
+Satellite status data: AMSAT, https://status.amsat.org (CC BY 4.0).
+Frequency sources: https://www.amsat.org/live-fm-satellites/ and https://www.amsat.org/live-digipeater-satellites/ .
+
+On Windows, clone or download the repository, open PowerShell in its root, and run:
+
+```powershell
+py -m pip install "skyfield>=1.49,<2" bleak
+py tools/observer_sync.py --test
+py tools/observer_sync.py --grid OI33 --alt 250 --hours 24 --min-el 10
+# Alternatively use your own exact coordinates (example city centre):
+py tools/observer_sync.py --lat -6.60 --lon 106.80 --alt 250
+py tools/observer_sync.py --ble-scan
+# Optional: enumerate services on the chosen device only:
+py tools/observer_sync.py --ble-inspect DEVICE_ADDRESS
+```
+
+The grid or coordinates never leave the PC in this workflow. Replace the example with your own observer position. The grid centre is used; more grid characters improve precision. Altitude defaults to 0 m if omitted.
+
+The script validates the GitHub manifest, catalog age (12 hours maximum at download), each TLE checksum and epoch (72 hours maximum), and mode-specific recent activity. It filters for local passes above the selected elevation and computes both RX and TX Doppler. Predictions are clipped by data validity and may cover less than the requested period. No eligible passes means no new package. A timestamped ZIP in observer-cache contains observer.json (including both frequencies, activity, TLE and pass samples), tracking.zsat (geometry and reference RX only), selected.tle, and a SHA-256 manifest. Keep this ZIP private because it contains the observer location. Do not put it in the public repository.
+
+BLE scan and service enumeration only; there is no BLE characteristic write or factory TLE upload. ZSAT is our application format, not a factory TYT storage image. TX values are displayed as planning information only; no transmission or radio tuning is triggered.
