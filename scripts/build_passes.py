@@ -17,7 +17,7 @@ MIN_EL=5
 STEP=15
 HOURS=30
 C=299792458
-HEADER=struct.Struct("<4sHHQQiiiHHII")
+HEADER=struct.Struct("<4sHHQQQiiiHHII")
 PASS=struct.Struct("<IIQQHHI")
 POINT=struct.Struct("<IHhii")
 
@@ -86,7 +86,7 @@ def predict(catalog,now,profile=PROFILE):
             skipped.append({"norad":row["norad"],"reason":str(e)})
     return sorted(result,key=lambda p:(p["points"][0]["utc"],p["norad"])),skipped,end
 
-def encode(passes,now,end,profile=PROFILE):
+def encode(passes,now,end,profile=PROFILE,valid_until=None):
     body=bytearray()
     for p in passes:
         pts=p["points"]; start=pts[0]["utc"]; finish=pts[-1]["utc"]
@@ -94,12 +94,12 @@ def encode(passes,now,end,profile=PROFILE):
         body+=PASS.pack(p["norad"],p["reference_rx_hz"] or 0,start,finish,round(p["max_el_deg"]*100),flags,len(pts))
         for x in pts:
             body+=POINT.pack(x["utc"]-start,round(x["az_deg"]*100)%36000,round(x["el_deg"]*100),round(x["range_rate_m_s"]),x["doppler_hz"] or 0)
-    return HEADER.pack(b"ZSAT",1,HEADER.size,int(now.timestamp()),int(end.timestamp()),round(profile["latitude_deg"]*1e6),round(profile["longitude_deg"]*1e6),profile["altitude_m"],MIN_EL*100,STEP,len(passes),zlib.crc32(body)&0xffffffff)+body
+    return HEADER.pack(b"ZSAT",1,HEADER.size,int(now.timestamp()),int(end.timestamp()),int((valid_until or end).timestamp()),round(profile["latitude_deg"]*1e6),round(profile["longitude_deg"]*1e6),profile["altitude_m"],MIN_EL*100,STEP,len(passes),zlib.crc32(body)&0xffffffff)+body
 
 def validate(blob):
     if len(blob)<HEADER.size: raise ValueError("short header")
-    magic,version,hsize,generated,expires,lat,lon,alt,minel,step,count,crc=HEADER.unpack_from(blob)
-    if (magic,version,hsize)!=(b"ZSAT",1,HEADER.size) or expires<=generated or step==0: raise ValueError("invalid header")
+    magic,version,hsize,generated,expires,valid_until,lat,lon,alt,minel,step,count,crc=HEADER.unpack_from(blob)
+    if (magic,version,hsize)!=(b"ZSAT",1,HEADER.size) or not generated<valid_until<=expires or step==0: raise ValueError("invalid header")
     if abs(lat)>90000000 or abs(lon)>180000000: raise ValueError("invalid observer")
     if zlib.crc32(blob[hsize:])&0xffffffff!=crc: raise ValueError("CRC mismatch")
     cursor=hsize; total=0
@@ -131,11 +131,11 @@ def build(out=pathlib.Path("sat/data")):
         if -6<=age<=72: rows.append(s)
     passes,skipped,end=predict(rows,now)
     if not passes: raise ValueError("No eligible predicted passes")
-    blob=encode(passes,now,end)
-    samples=validate(blob)
     earliest_expiry=min(dt.datetime.fromisoformat(s["epoch_utc"])+dt.timedelta(hours=72) for s in rows if s["norad"] in {p["norad"] for p in passes})
     usable_until=min(end,earliest_expiry)
     if usable_until<=now: raise ValueError("Stale prediction input")
+    blob=encode(passes,now,end,valid_until=usable_until)
+    samples=validate(blob)
     report={"schema":"zlink.satellite.passes.v1","profile":PROFILE,"generated_utc":now.isoformat(),"window_end_utc":end.isoformat(),"usable_until_utc":usable_until.isoformat(),"min_elevation_deg":MIN_EL,"sample_step_seconds":STEP,"factory_tyt_upload_supported":False,"reference_frequency_policy":"lowest fixed candidate downlink; not verified on air; no automatic tuning","passes":passes,"skipped":skipped}
     files={"passes-bogor.json":jsonbytes(report),"passes-bogor.zsat":blob}
     for n,b in files.items(): (out/n).write_bytes(b)
