@@ -1,0 +1,30 @@
+name: Native factory streaming reader
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/ztyt_stream.*'
+      - 'native/ztyt_reference.h'
+      - 'tests/test_ztyt_stream.c'
+      - '.github/workflows/factory-stream.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Inative native/ztyt_stream.c tests/test_ztyt_stream.c -o /tmp/test-stream
+          /tmp/test-stream
+  arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: |
+          arm-none-eabi-gcc -std=c99 -mcpu=cortex-m4 -mthumb -Os -Wall -Wextra -Werror -fstack-usage -Inative -c native/ztyt_stream.c -o /tmp/ztyt_stream.o
+          arm-none-eabi-size /tmp/ztyt_stream.o
+          cat /tmp/ztyt_stream.su
