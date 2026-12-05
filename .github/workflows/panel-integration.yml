@@ -4,9 +4,7 @@ on:
   push:
     paths:
       - 'native/**'
-      - 'tests/test_zpanel.c'
-      - 'tests/test_zrx.c'
-      - 'tests/test_zbk4829_bus.c'
+      - 'tests/test_z*.c'
       - '.github/workflows/panel-integration.yml'
 permissions:
   contents: read
@@ -14,18 +12,36 @@ jobs:
   host:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [panel-storage, board-audio, rf-bus-status]
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          cc -std=c99 -Wall -Wextra -Werror -fsanitize=undefined -Inative native/{zpanel,zboard,zfb,zapp,zui,zui_draw,zchannel,zgps,zaprs,zsat_reader,zsat_navigation,zsat_service}.c tests/test_zpanel.c -lm -o /tmp/test-panel
-          /tmp/test-panel
-          cc -std=c99 -Wall -Wextra -Werror -Inative native/zboard.c tests/test_zboard.c -o /tmp/test-board
-          /tmp/test-board
-          cc -std=c99 -Wall -Wextra -Werror -Inative native/ztyt_stream.c tests/test_ztyt_stream.c -o /tmp/test-stream
-          /tmp/test-stream
-
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Inative native/zboard.c native/zrx.c tests/test_zrx.c -o /tmp/test-rx
-          /tmp/test-rx
-
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Inative native/zboard.c native/zbk4829_bus.c tests/test_zbk4829_bus.c -o /tmp/test-bk4829
-          /tmp/test-bk4829
+      - name: Run independent regression lane
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          CFLAGS=(-std=c99 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Inative)
+          case "$LANE" in
+            panel-storage)
+              cc "${CFLAGS[@]}" native/{zpanel,zboard,zfb,zapp,zui,zui_draw,zchannel,zgps,zaprs,zsat_reader,zsat_navigation,zsat_service}.c tests/test_zpanel.c -lm -o /tmp/test-panel
+              /tmp/test-panel
+              cc "${CFLAGS[@]}" native/ztyt_stream.c tests/test_ztyt_stream.c -o /tmp/test-stream
+              /tmp/test-stream
+              ;;
+            board-audio)
+              cc "${CFLAGS[@]}" native/zboard.c tests/test_zboard.c -o /tmp/test-board
+              /tmp/test-board
+              cc "${CFLAGS[@]}" native/zboard.c native/zrx.c tests/test_zrx.c -o /tmp/test-rx
+              /tmp/test-rx
+              ;;
+            rf-bus-status)
+              cc "${CFLAGS[@]}" native/zboard.c native/zbk4829_bus.c tests/test_zbk4829_bus.c -o /tmp/test-bk4829
+              /tmp/test-bk4829
+              cc "${CFLAGS[@]}" native/zboard.c native/zbk4829_bus.c native/zbk_status.c tests/test_zbk_status.c -o /tmp/test-bk-status
+              /tmp/test-bk-status
+              ;;
+            *) exit 1 ;;
+          esac
