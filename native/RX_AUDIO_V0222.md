@@ -1,0 +1,12 @@
+# V0.2.22 — receive-only RF/audio control
+Added native/zrx.h/.c and tests/test_zrx.c. This is a synchronous host-testable controller, NOT a physical BK4829 driver. Mode codes FM/NFM/AM/NAM follow the factory codeplug. The 108–660 MHz metadata envelope is not a hardware coverage claim; adapter must independently reject unsupported frequencies/modes. No RF register map, MCU pins, PA/TX operation or flash commands added.
+
+Fresh session after each successful board start; initial software volume zero and user mute enabled, board contract starts RX muted. Tune checks board and adapter policy, invalidates status, mutes, tunes, reapplies volume, remains muted. Volume change also mutes and invalidates status. User unmute is a request only. Poll permits unmute only with a valid new sample, open squelch, nonzero volume and user unmuted. Missing sample mutes. Invalid sample or callback failure latches controller fault, invalidates configuration/status and requests board shutdown. Last recorded muted/volume/tuned values must NOT be treated as actual hardware state on fault. Poll regularly; no hardware sample freshness timer or asynchronous watchdog exists. Physical mute, PA inhibition and shutdown cannot be inferred from software flags.
+
+Verified combined host workflow run 47564465078, job 145812964833: all four suites passed (panel, board, factory stream, RX/audio), including 4 modes, tune sequencing, squelch, user mute, zero volume, unavailable status, 4 injected tuning callback failures, 4 injected interlock losses and audio callback faults. UBSan used for panel and RX tests. No actual speaker playback, waveform, audio quality, RF tuning, register programming or radio I/O tested.
+
+ARM engineering build includes zrx; run 47564461595. Synthetic memory map and no physical entrypoint. zrx controller not yet wired to application VFO controls or zpanel status callback. July 3.07.23 baseline remains reference; current radio 3.09.21. Exact MCU, board pinout, physical register documentation, calibration/activation protection and compatible recovery still unresolved. Do not flash.
+
+Next: obtain verified BK4829 register reference and board identity, then integrate a verified receive-only hardware adapter. If evidence unavailable, report the blocker rather than guessing registers. 
+Host: https://github.com/zaldyrs/Z-Link-UVL/actions/runs/47564465078
+ARM: https://github.com/zaldyrs/Z-Link-UVL/actions/runs/47564461595
