@@ -1,4 +1,4 @@
-# Z-Link UVL — satellite data engine v0.1.1
+# Z-Link UVL — satellite data engine v0.1.2
 
 GitHub processes public satellite orbital data for Z-Link companion software and future native firmware. No personal codeplug, device identifiers, vendor firmware or credentials are published.
 
@@ -61,3 +61,17 @@ The grid or coordinates never leave the PC in this workflow. Replace the example
 The script validates the GitHub manifest, catalog age (12 hours maximum at download), each TLE checksum and epoch (72 hours maximum), and mode-specific recent activity. It filters for local passes above the selected elevation and computes both RX and TX Doppler. Predictions are clipped by data validity and may cover less than the requested period. No eligible passes means no new package. A timestamped ZIP in observer-cache contains observer.json (including both frequencies, activity, TLE and pass samples), tracking.zsat (geometry and reference RX only), selected.tle, and a SHA-256 manifest. Keep this ZIP private because it contains the observer location. Do not put it in the public repository.
 
 BLE scan and service enumeration only; there is no BLE characteristic write or factory TLE upload. ZSAT is our application format, not a factory TYT storage image. TX values are displayed as planning information only; no transmission or radio tuning is triggered.
+
+## Browser updater (v0.1.2)
+
+After the Build satellite browser workflow succeeds, download the repository ZIP or its zlink-satellite-browser Actions artifact. For the repository, run from its root:
+```powershell
+py -m http.server 8765 --bind 127.0.0.1 --directory docs
+```
+Open http://127.0.0.1:8765/sat/ in Chrome or Edge. For the standalone artifact, extract it, serve its directory with the same command without --directory docs, and open http://127.0.0.1:8765/.
+
+The app downloads the latest manifest and FM/APRS catalog, checks SHA-256 and freshness, then computes observer passes with locally vendored satellite.js 6.0.1. Grid, GPS coordinates and exports remain local. The browser exports observer.json (zlink.browser.observer.v1, not a factory codeplug) and selected.tle, not the Python ZIP or ZSAT binary. Pass threshold crossings are sampled and refined; very short grazing passes can be missed. Use the Python CLI for the original ZSAT package.
+
+For HTTPS on mobile, enable GitHub Pages under Settings > Pages, Deploy from a branch, main /docs. The expected URL after publication is https://zaldyrs.github.io/Z-Link-UVL/sat/ . Bluefy compatibility requires physical testing; Safari does not supply the standard Web Bluetooth interface. A browser can only enumerate services explicitly allowed by UUID, so use the Windows BLE scanner first. The app saves a UUID/property report without reading or writing characteristic values. No factory TLE upload, radio tuning or RF transmission is implemented.
+
+TYT's official downloads page lists new CPS/firmware and Bluetooth module packages dated 2026-12-03 and Android CPS dated 2026-11-13. Inspect those archives offline before establishing a programming protocol; do not flash them as part of discovery.
