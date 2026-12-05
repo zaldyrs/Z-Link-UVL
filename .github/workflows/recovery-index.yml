@@ -1,0 +1,21 @@
+name: Recovery archive index
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/remote_zip_inventory.py'
+      - '.github/workflows/recovery-index.yml'
+permissions:
+  contents: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test ZIP range reader
+        run: python3 tools/remote_zip_inventory.py --test
+      - name: Inspect September archive directory
+        run: python3 tools/remote_zip_inventory.py https://www.tyt888.com/uploads/file/20260922/20260922162437.zip
