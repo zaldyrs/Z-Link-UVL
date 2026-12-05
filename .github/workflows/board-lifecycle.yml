@@ -1,0 +1,29 @@
+name: Receive-only board lifecycle
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/zboard.*'
+      - 'tests/test_zboard.c'
+      - '.github/workflows/board-lifecycle.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Inative native/zboard.c tests/test_zboard.c -o /tmp/test-board
+          /tmp/test-board
+  arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: |
+          arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -std=c99 -Os -Wall -Wextra -Werror -fstack-usage -Inative -c native/zboard.c -o /tmp/zboard.o
+          arm-none-eabi-size /tmp/zboard.o
+          cat /tmp/zboard.su
