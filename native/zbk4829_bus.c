@@ -37,7 +37,7 @@ int zbk4829_read(zbk4829_bus*s,zboard*b,const zbk4829_ops*o,unsigned address,uin
   STEP(o->clock(c,0));STEP(o->delay_us(c,2));
  }
  for(unsigned i=0;i<16;i++){
-  STEP(o->clock(c,1));STEP(o->sample(c,&bit));
+  STEP(o->clock(c,1));bit=255;STEP(o->sample(c,&bit));
   if(bit>1)goto bad;
   result=(uint16_t)((result<<1)|bit);
   STEP(o->delay_us(c,2));STEP(o->clock(c,0));STEP(o->delay_us(c,2));
