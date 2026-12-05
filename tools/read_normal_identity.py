@@ -30,7 +30,23 @@ def parse_reply(frame):
     data=body[:-1]
     # V3.0 names 71 bytes but its documented field offsets extend to byte 81.
     # Only interpret the unambiguous prefix; never expose UID or serial.
-    if len(data) not in (71,81):raise ValueError("Unexpected identity layout")
+    if len(data) not in (71,81):
+        # An undocumented length is a successful transport test, not a known
+        # field layout. Report only structural facts and matches to known
+        # public model/version strings; never dump raw bytes or unknown fields.
+        return {
+            "transport":"E1 response received",
+            "checksum":"PASS",
+            "layout":"undocumented_length",
+            "response_payload_bytes":len(data),
+            "response_frame_bytes":len(frame),
+            "model_prefix_matches":data.startswith(b"UVL-15W"),
+            "expected_firmware_3_09_21_present":b"3.09.21" in data[:32],
+            "expected_prefix_separators_match":all(data[i]==95 for i in (7,9,20)),
+            "known_hardware_2_5_0_at_documented_offset":data[52:61].rstrip(b"\0\xff ")==b"2.5.0",
+            "hardware_version":"unverified layout",
+            "uid_and_serial":"omitted"
+        }
     if data[:7]!=b'UVL-15W' or data[7]!=95 or data[9]!=95 or data[20]!=95:raise ValueError("Model or separators mismatch")
     def printable(value):
         return ''.join(chr(b) if 32<=b<=126 else '?' for b in value.rstrip(b'\0\xff ')) or "(empty)"
@@ -61,6 +77,19 @@ class Tests(unittest.TestCase):
         self.assertEqual(decode_data(encode_data(bytes(range(256)))),bytes(range(256)))
         for x in (b'\xff',b'\xff\x09',b'\xfd'):
             with self.assertRaises(ValueError):decode_data(x)
+    def test_unknown_layout(self):
+        for size in (62,70,72,80,82,96,112):
+            d=bytearray(size);d[:10]=b'UVL-15W_\x01_';d[12:20]=b'3.09.21 ';d[20]=95
+            d[24:36]=b'PRIVATE_UID!';d[52:61]=b'2.5.0    '
+            f=bytes.fromhex("FE FE EF EE E1")+encode_data(d+bytes((-sum(d)&255,)))+b'\xfd'
+            result=parse_reply(f)
+            self.assertEqual(result["response_payload_bytes"],size)
+            self.assertEqual(result["layout"],"undocumented_length")
+            self.assertEqual(result["checksum"],"PASS")
+            self.assertTrue(result["known_hardware_2_5_0_at_documented_offset"])
+            self.assertNotIn("PRIVATE_UID",json.dumps(result))
+            self.assertEqual(result["hardware_version"],"unverified layout")
+            with self.assertRaises(ValueError):parse_reply(f[:-2]+bytes(((f[-2]+1)%249,))+f[-1:])
     def test_reply(self):
         for size in (71,81):
             d=bytearray(size);d[:10]=b'UVL-15W_\x01_';d[12:20]=b'3.09.21 ';d[20]=95;d[21:24]=bytes((1,1,0));d[24:36]=b'PRIVATE_UID!';d[36:52]=b'UVL-15W         ';d[52:61]=b'2.5.0    '
