@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [panel-storage, board-audio, rf-bus-status]
+        lane: [panel-storage, board-audio, rf-bus-status, runtime-settings]
     steps:
       - uses: actions/checkout@v4
       - name: Run independent regression lane
@@ -42,6 +42,12 @@ jobs:
               /tmp/test-bk4829
               cc "${CFLAGS[@]}" native/zboard.c native/zbk4829_bus.c native/zbk_status.c tests/test_zbk_status.c -o /tmp/test-bk-status
               /tmp/test-bk-status
+              ;;
+            runtime-settings)
+              cc "${CFLAGS[@]}" native/{zruntime,zrx,zboard,zapp,zui,zui_draw,zchannel,zgps,zaprs,zsat_reader,zsat_navigation,zsat_service}.c tests/test_zruntime.c -lm -o /tmp/test-runtime
+              /tmp/test-runtime
+              cc "${CFLAGS[@]}" native/{zsettings,zapp,zui,zui_draw,zchannel,zgps,zaprs,zsat_reader,zsat_navigation,zsat_service}.c tests/test_zapp_settings.c -lm -o /tmp/test-settings
+              /tmp/test-settings
               ;;
             *) exit 1 ;;
           esac
