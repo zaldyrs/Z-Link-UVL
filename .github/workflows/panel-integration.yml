@@ -1,0 +1,23 @@
+name: Native panel integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/**'
+      - 'tests/test_zpanel.c'
+      - '.github/workflows/panel-integration.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=undefined -Inative native/{zpanel,zboard,zfb,zapp,zui,zui_draw,zchannel,zgps,zaprs,zsat_reader,zsat_navigation,zsat_service}.c tests/test_zpanel.c -lm -o /tmp/test-panel
+          /tmp/test-panel
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/zboard.c tests/test_zboard.c -o /tmp/test-board
+          /tmp/test-board
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/ztyt_stream.c tests/test_ztyt_stream.c -o /tmp/test-stream
+          /tmp/test-stream
