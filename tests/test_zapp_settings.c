@@ -38,7 +38,7 @@ int main(void){
  memcpy(frame+16,msg,strlen(msg));assert(zapp_aprs(&a,frame,16+strlen(msg))&&a.stations.count==1);
  zapp_key(&a,ZKEY_PF2);zapp_draw(&a,&canvas);assert(log.station==1);
  zapp_key(&a,ZKEY_PF1);zapp_key(&a,ZKEY_UP);assert(a.radar_range_km==25);
- zapp_draw(&a,&canvas);unsigned no=log.no_gps;zapp_tick(&a,111);zapp_draw(&a,&canvas);assert(log.no_gps==no+1);
+ zapp_draw(&a,&canvas);int no=log.no_gps;zapp_tick(&a,111);zapp_draw(&a,&canvas);assert(log.no_gps==no+1);
  zapp_tick(&a,99);assert(!a.clock_valid&&!a.gps.valid&&!a.stations.count);
  src.channels=a.channels;src.radio=a.radio;src.daylight=1;
  size_t size=zsettings_encode(&src,buf,sizeof(buf));assert(size==114);
