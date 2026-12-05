@@ -1,0 +1,31 @@
+name: ARM engineering link
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/**'
+      - '.github/workflows/engineering-link.yml'
+permissions:
+  contents: read
+jobs:
+  arm-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM bare-metal compiler and C runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Link core and measure memory (not firmware)
+        run: |
+          bash native/build_engineering.sh /tmp/zlink-engineering
+          cat /tmp/zlink-engineering/size.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep only text engineering reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: arm-link-report-NOT-FIRMWARE
+          path: |
+            /tmp/zlink-engineering/size.txt
+            /tmp/zlink-engineering/link.map
+            /tmp/zlink-engineering/*.su
