@@ -1,0 +1,37 @@
+name: Native parallel validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/zsat_navigation.c'
+      - 'native/zsat_navigation.h'
+      - 'native/zsat_reader.c'
+      - 'tests/test_zsat_navigation.py'
+      - 'tools/detect_tyt_mode.ps1'
+      - '.github/workflows/native-parallel.yml'
+permissions:
+  contents: read
+jobs:
+  native-navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_zsat_navigation.py
+      - name: Compile portable Cortex-M4 objects, not flashable firmware
+        run: |
+          clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_navigation.c -o /tmp/zsat_navigation.o
+          file /tmp/zsat_navigation.o
+  usb-detection:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./tools/detect_tyt_mode.ps1 -Test
+  identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/read_normal_identity.py --test
