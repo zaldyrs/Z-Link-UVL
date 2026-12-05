@@ -7,6 +7,8 @@ on:
     paths:
       - 'scripts/build_satellite_data.py'
       - 'scripts/build_passes.py'
+      - 'scripts/build_fm_aprs.py'
+      - 'tools/observer_sync.py'
       - 'native/zsat_reader.c'
       - '.github/workflows/satellite-data.yml'
 permissions:
@@ -35,6 +37,12 @@ jobs:
         run: python scripts/build_passes.py --test
       - name: Compute orbital passes
         run: python scripts/build_passes.py
+      - name: Test FM/APRS filter and observer package
+        run: |
+          python scripts/build_fm_aprs.py --test
+          python tools/observer_sync.py --test
+      - name: Publish recent FM/APRS activity catalog
+        run: python scripts/build_fm_aprs.py
       - name: Validate native C reader
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -DZSAT_CLI native/zsat_reader.c -o /tmp/zsat_check
@@ -43,7 +51,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sat/data/catalog.json sat/data/satellites.tle sat/data/manifest.json sat/data/passes-bogor.json sat/data/passes-bogor.zsat
+          git add sat/data/catalog.json sat/data/satellites.tle sat/data/manifest.json sat/data/passes-bogor.json sat/data/passes-bogor.zsat sat/data/fm-aprs.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh validated satellite data"
           git pull --rebase origin main
