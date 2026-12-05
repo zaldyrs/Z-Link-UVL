@@ -1,0 +1,1 @@
+{"schema":"zlink.satellite.manifest.v1","generated_utc":"2026-12-05T01:45:11.005734+00:00","count":94,"radio_candidates":254,"max_tle_age_hours":72,"files":{"catalog.json":{"bytes":104231,"sha256":"8a40886e2775b73c5a2b7f5bc0ec716bf532f20dfa6c1a42311a72b3f752d5ae"},"satellites.tle":{"bytes":14507,"sha256":"ed48619f4f425792e5baf1763deb2acfad09161f40ea604b20c29bb8efcbf6ff"}}}
