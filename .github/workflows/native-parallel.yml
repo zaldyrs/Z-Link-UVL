@@ -20,6 +20,11 @@ on:
       - 'native/zui_draw.h'
       - 'tests/test_zaprs.c'
       - 'tests/test_zui_draw.c'
+      - 'native/zgps.c'
+      - 'native/zgps.h'
+      - 'native/zchannel.c'
+      - 'native/zchannel.h'
+      - 'tests/test_zgps_channel.c'
       - 'tools/observer_sync.py'
       - 'tools/detect_tyt_mode.ps1'
       - '.github/workflows/native-parallel.yml'
@@ -43,6 +48,10 @@ jobs:
           /tmp/test_zaprs
           cc -std=c99 -Wall -Wextra -Werror -Inative native/zaprs.c native/zui_draw.c tests/test_zui_draw.c -lm -o /tmp/test_zui_draw
           /tmp/test_zui_draw
+      - name: Test GPS and channel state
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/zgps.c native/zchannel.c tests/test_zgps_channel.c -o /tmp/test_gps_channel
+          /tmp/test_gps_channel
       - name: Compile portable Cortex-M4 objects, not flashable firmware
         run: |
           clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_navigation.c -o /tmp/zsat_navigation.o
