@@ -53,10 +53,16 @@ int zrx_user_mute(zrx*r,zboard*b,const zrx_ops*o,unsigned value){
  if(mute(r,b,o,1)!=1)return -1;
  return 1;
 }
+int zrx_suspend(zrx*r,zboard*b,const zrx_ops*o){
+ if(ready(r,b,o)!=1)return -1;
+ invalidate(r);
+ if(!r->muted&&mute(r,b,o,1)!=1)return -1;
+ r->configured=0;r->tuned=(zrx_request){0};return 1;
+}
 int zrx_poll(zrx*r,zboard*b,const zrx_ops*o){
  if(ready(r,b,o)!=1)return -1;
  if(!r->configured)return 0;
- zrx_sample s={0};int result=o->sample(o->ctx,&s);
+ zrx_sample s={32767,255};int result=o->sample(o->ctx,&s);
  if(!zboard_poll(b))return fault(r,b);
  if(result==0){invalidate(r);return mute(r,b,o,1)==1?0:-1;}
  if(result!=1||s.rssi_dbm<-160||s.rssi_dbm>20||s.squelch_open>1)return fault(r,b);
