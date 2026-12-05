@@ -46,4 +46,5 @@ jobs:
           git add sat/data/catalog.json sat/data/satellites.tle sat/data/manifest.json sat/data/passes-bogor.json sat/data/passes-bogor.zsat
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh validated satellite data"
+          git pull --rebase origin main
           git push origin HEAD:main
