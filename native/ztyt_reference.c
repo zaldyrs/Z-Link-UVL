@@ -34,6 +34,8 @@ int ztyt_prefs(const ztyt_view*v,ztyt_preferences*out){
  if(!out)return 0;
  *out=(ztyt_preferences){0};if(!valid(v))return 0;
  const uint8_t*p=v->bytes+SETTINGS;
- if(p[0x30]>3||p[0x25]>1||p[0x10]>26||p[0x11]>27||p[0x12]>26||p[0x13]>27||p[0x14]>26||p[0x15]>27)return 0;
+ /* 3.09.21 backup has a shortcut index outside July's table.
+  * Preserve raw indexes, never interpret an unknown one as an action. */
+ if(p[0x30]>3||p[0x25]>1)return 0;
  *out=(ztyt_preferences){p[0x30],p[0x25],p[0x10],p[0x11],p[0x12],p[0x13],p[0x14],p[0x15]};return 1;
 }
