@@ -55,7 +55,7 @@ void zapp_key(zapp*a,zui_key k){
   a->ui.notice=ZUI_NOTICE_NONE;
 }
 static void label(const zui_canvas*c,int x,int y,const char*s,uint16_t color,unsigned scale){c->text(c->ctx,x,y,s,color,scale);}
-static void freq(char*b,size_t n,uint32_t hz){snprintf(b,n,"%lu.%03lu",(unsigned long)(hz/1000000u),(unsigned long)((hz%1000000u)/1000u));}
+static void freq(char*b,size_t n,uint32_t hz){snprintf(b,n,"%lu.%06lu",(unsigned long)(hz/1000000u),(unsigned long)(hz%1000000u));}
 void zapp_draw(const zapp*a,const zui_canvas*c){
  if(!a||!c||!c->text||!c->rect)return;
  if(a->ui.screen==ZUI_MENU){zui_draw_menu(c,&a->ui);return;}
@@ -76,7 +76,16 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
    if(zradio_current(&r,&a->channels,&ch)){freq(b,sizeof(b),ch.rx_hz);label(c,16,y+29,b,fg,3);label(c,16,y+64,ch.name,fg,1);}
    else label(c,16,y+29,"NO CHANNEL",fg,1);
   }
-  label(c,8,260,a->clock_valid&&zgps_fresh(&a->gps,a->now,10)?"GPS FIX":"NO GPS FIX",accent,1);
+  label(c,8,250,a->clock_valid&&zgps_fresh(&a->gps,a->now,10)?"GPS FIX":"NO GPS FIX",accent,1);
+  zchannel current;
+  int matches=zradio_current(&a->radio,&a->channels,&current)&&a->rx.side==a->radio.active&&a->rx.hz==current.rx_hz&&a->rx.narrow==current.narrow;
+  if(a->rx.state==ZAPP_RX_FAULT)label(c,8,270,"RX FAULT",0xf800,1);
+  else if(matches&&a->rx.state==ZAPP_RX_LIVE){
+   snprintf(b,sizeof(b),"%d dBm  SQL %s  VOL %u",(int)a->rx.rssi_dbm,a->rx.squelch_open?"OPEN":"CLOSED",(unsigned)a->rx.volume);
+   label(c,8,270,b,accent,1);label(c,8,282,a->rx.muted?"MUTED":"AUDIO ON",fg,1);
+  }else if(matches&&a->rx.state==ZAPP_RX_UNSUPPORTED)label(c,8,270,"RX UNSUPPORTED",fg,1);
+  else if(matches&&a->rx.state==ZAPP_RX_WAIT)label(c,8,270,"RX WAIT - MUTED",fg,1);
+  else label(c,8,270,"NO RX STATUS",fg,1);
  }else if(a->ui.screen==ZUI_SAT_LIST||a->ui.screen==ZUI_SAT_TRACK){
   zui_sat_view v;
   if(!a->clock_valid||!zui_satellite_view(&a->ui,&a->satellite,a->now,&v)){label(c,8,48,"NO VALID SAT DATA",fg,1);return;}
