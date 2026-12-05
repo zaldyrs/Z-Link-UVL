@@ -14,6 +14,12 @@ on:
       - 'native/zui.c'
       - 'native/zui.h'
       - 'tests/test_zui.c'
+      - 'native/zaprs.c'
+      - 'native/zaprs.h'
+      - 'native/zui_draw.c'
+      - 'native/zui_draw.h'
+      - 'tests/test_zaprs.c'
+      - 'tests/test_zui_draw.c'
       - 'tools/observer_sync.py'
       - 'tools/detect_tyt_mode.ps1'
       - '.github/workflows/native-parallel.yml'
@@ -31,6 +37,12 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror -Inative native/zui.c native/zsat_reader.c native/zsat_navigation.c native/zsat_service.c tests/test_zui.c -o /tmp/test_zui
           /tmp/test_zui
+      - name: Test native APRS and radar drawing
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/zaprs.c tests/test_zaprs.c -lm -o /tmp/test_zaprs
+          /tmp/test_zaprs
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/zaprs.c native/zui_draw.c tests/test_zui_draw.c -lm -o /tmp/test_zui_draw
+          /tmp/test_zui_draw
       - name: Compile portable Cortex-M4 objects, not flashable firmware
         run: |
           clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_navigation.c -o /tmp/zsat_navigation.o
