@@ -11,6 +11,10 @@ on:
       - 'native/zsat_service.h'
       - 'tools/zsat_services.py'
       - 'tests/test_zsat_services.py'
+      - 'native/zui.c'
+      - 'native/zui.h'
+      - 'tests/test_zui.c'
+      - 'tools/observer_sync.py'
       - 'tools/detect_tyt_mode.ps1'
       - '.github/workflows/native-parallel.yml'
 permissions:
@@ -23,11 +27,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tests/test_zsat_navigation.py
       - run: python3 tests/test_zsat_services.py
+      - name: Test native UI controller
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/zui.c native/zsat_reader.c native/zsat_navigation.c native/zsat_service.c tests/test_zui.c -o /tmp/test_zui
+          /tmp/test_zui
       - name: Compile portable Cortex-M4 objects, not flashable firmware
         run: |
           clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_navigation.c -o /tmp/zsat_navigation.o
           clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_service.c -o /tmp/zsat_service.o
-          file /tmp/zsat_navigation.o /tmp/zsat_service.o
+          clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zui.c -o /tmp/zui.o
+          file /tmp/zsat_navigation.o /tmp/zsat_service.o /tmp/zui.o
   usb-detection:
     runs-on: windows-latest
     timeout-minutes: 5
