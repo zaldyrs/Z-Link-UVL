@@ -1,0 +1,18 @@
+name: July codeplug audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/july_codeplug_audit.py'
+      - 'tools/july_baseline.py'
+      - '.github/workflows/july-codeplug-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/july_codeplug_audit.py --test
+      - run: python3 tools/july_baseline.py --test
