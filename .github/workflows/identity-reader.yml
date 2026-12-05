@@ -1,0 +1,16 @@
+name: Normal identity reader tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/read_normal_identity.py'
+      - '.github/workflows/identity-reader.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/read_normal_identity.py --test
