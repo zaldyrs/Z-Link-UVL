@@ -1,6 +1,7 @@
 """Inspect manufacturer archives without executing or distributing their contents."""
 import argparse, hashlib, io, json, pathlib, re, subprocess, tempfile, unittest, zipfile
 LIMIT=100*1024*1024
+ARCHIVE_LIMIT=512*1024*1024
 TARGET="3.09.21"
 def normalize(s):
     if not re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{1,2}",s): return None
@@ -25,8 +26,10 @@ def member_7z(path,name,size):
         p=subprocess.run(["7z","x","-so","-spd","-y",str(path),"--",name],stdout=out,stderr=subprocess.PIPE,timeout=60,check=True)
         if out.tell()!=size: raise ValueError("member size mismatch")
         out.seek(0);return out.read(LIMIT+1)
+def filehash(path):
+    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def inspect(path,depth=0):
-    if depth>3 or path.stat().st_size>LIMIT: raise ValueError("archive bounds exceeded")
+    if depth>3 or path.stat().st_size>ARCHIVE_LIMIT: raise ValueError("archive bounds exceeded")
     result=[]
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as z:
@@ -72,4 +75,4 @@ if __name__=="__main__":
     if a.test: unittest.main(argv=["test"])
     else:
         for path in a.archives:
-            print(json.dumps({"archive":path.name,"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"members":inspect(path)},indent=2))
+            print(json.dumps({"archive":path.name,"sha256":filehash(path),"members":inspect(path)},indent=2))
