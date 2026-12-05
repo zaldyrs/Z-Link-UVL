@@ -1,0 +1,16 @@
+name: Factory firmware vector audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/factory_vector_audit.py'
+      - '.github/workflows/factory-vector-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/factory_vector_audit.py --test
