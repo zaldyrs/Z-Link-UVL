@@ -1,0 +1,33 @@
+name: Flash preflight validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/flash_preflight.py'
+      - 'tools/factory_inventory.py'
+      - '.github/workflows/flash-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test codeplug and recovery preflight
+        run: python3 tools/flash_preflight.py --test
+      - name: Verify no flash authorization without physical evidence
+        run: |
+          python3 tools/flash_preflight.py > /tmp/preflight.json
+          python3 -c 'import json; d=json.load(open("/tmp/preflight.json")); assert d["flash_allowed"] is False and d["radio_io"] is False'
+  identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/read_normal_identity.py --test
+  windows-usb:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./tools/detect_tyt_mode.ps1 -Test
