@@ -21,6 +21,23 @@ def decode_data(raw):
         elif b>249:raise ValueError("Unescaped reserved byte")
         out.append((b+128)&255)
     return bytes(out)
+def known_markers(data):
+    """Offsets only for fixed public constants; no raw unknown bytes.
+    A match is a hypothesis, not a verified field interpretation.
+    """
+    def offsets(token,start,end):
+        return [i for i in range(start,min(end,len(data))-len(token)+1)
+                if data[i:i+len(token)]==token]
+    return {
+        "firmware_3_09_21_offsets":offsets(b"3.09.21",0,32),
+        "secondary_model_offsets":offsets(b"UVL-15W",32,64),
+        "hardware_2_5_0_ascii_offsets":offsets(b"2.5.0",48,65),
+        "hardware_2_5_0_binary_offsets":offsets(bytes((2,5,0)),48,65),
+        "known_mcu_label_offsets":{
+            name:loc for name in ("AT32F403A","AT32F403","AT32F407","AT32F435","AT32F437")
+            if (loc:=offsets(name.encode("ascii"),0,len(data)))
+        }
+    }
 def parse_reply(frame):
     # Require wakeup FE and direction-specific core header.
     if not re.fullmatch(rb'\xfe{2,}\xef\xee\xe1[\s\S]*\xfd',frame):raise ValueError("Not an E1 identity response")
@@ -45,6 +62,7 @@ def parse_reply(frame):
             "expected_prefix_separators_match":all(data[i]==95 for i in (7,9,20)),
             "known_hardware_2_5_0_at_documented_offset":data[52:61].rstrip(b"\0\xff ")==b"2.5.0",
             "hardware_version":"unverified layout",
+            "public_marker_candidates":known_markers(data),
             "uid_and_serial":"omitted"
         }
     if data[:7]!=b'UVL-15W' or data[7]!=95 or data[9]!=95 or data[20]!=95:raise ValueError("Model or separators mismatch")
@@ -78,7 +96,7 @@ class Tests(unittest.TestCase):
         for x in (b'\xff',b'\xff\x09',b'\xfd'):
             with self.assertRaises(ValueError):decode_data(x)
     def test_unknown_layout(self):
-        for size in (62,70,72,80,82,96,112):
+        for size in (62,70,72,80,82,84,96,112):
             d=bytearray(size);d[:10]=b'UVL-15W_\x01_';d[12:20]=b'3.09.21 ';d[20]=95
             d[24:36]=b'PRIVATE_UID!';d[52:61]=b'2.5.0    '
             f=bytes.fromhex("FE FE EF EE E1")+encode_data(d+bytes((-sum(d)&255,)))+b'\xfd'
@@ -90,6 +108,19 @@ class Tests(unittest.TestCase):
             self.assertNotIn("PRIVATE_UID",json.dumps(result))
             self.assertEqual(result["hardware_version"],"unverified layout")
             with self.assertRaises(ValueError):parse_reply(f[:-2]+bytes(((f[-2]+1)%249,))+f[-1:])
+    def test_84_marker_candidates(self):
+        d=bytearray(84);d[:10]=b'UVL-15W_\x01_';d[12:20]=b'3.09.21 ';d[20]=95
+        d[24:36]=b'PRIVATE_UID!';d[39:46]=b'UVL-15W'
+        d[55:58]=bytes((2,5,0));d[70:84]=b'PRIVATE_SERIAL'
+        f=bytes.fromhex("FE FE EF EE E1")+encode_data(d+bytes((-sum(d)&255,)))+b'\xfd'
+        result=parse_reply(f)
+        m=result["public_marker_candidates"]
+        self.assertEqual(m["firmware_3_09_21_offsets"],[12])
+        self.assertEqual(m["secondary_model_offsets"],[39])
+        self.assertEqual(m["hardware_2_5_0_binary_offsets"],[55])
+        self.assertEqual(m["hardware_2_5_0_ascii_offsets"],[])
+        self.assertEqual(result["hardware_version"],"unverified layout")
+        self.assertNotIn("PRIVATE",json.dumps(result))
     def test_reply(self):
         for size in (71,81):
             d=bytearray(size);d[:10]=b'UVL-15W_\x01_';d[12:20]=b'3.09.21 ';d[20]=95;d[21:24]=bytes((1,1,0));d[24:36]=b'PRIVATE_UID!';d[36:52]=b'UVL-15W         ';d[52:61]=b'2.5.0    '
