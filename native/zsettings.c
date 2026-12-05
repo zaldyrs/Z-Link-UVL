@@ -21,34 +21,37 @@ static int unpack(const uint8_t*p,zchannel*c,int empty_ok){
  c->rx_hz=u32(p);c->tx_hz=u32(p+4);c->ctcss_tenths=u16(p+8);c->narrow=p[10];c->skip=p[11];
  memcpy(c->name,p+12,16);return zchannel_valid(c);
 }
-static int valid(const zsettings*s){
- if(!s||s->daylight>1||s->radio.active>1||s->channels.count>ZCHANNEL_CAPACITY)return 0;
+static int valid_parts(const zchannel_db*d,const zradio_state*r,uint8_t daylight){
+ if(!d||!r||daylight>1||r->active>1||d->count>ZCHANNEL_CAPACITY)return 0;
  unsigned count=0;
  for(unsigned i=0;i<ZCHANNEL_CAPACITY;i++){
-  if(s->channels.used[i]>1)return 0;
-  if(s->channels.used[i]){if(!zchannel_valid(&s->channels.entries[i]))return 0;count++;}
+  if(d->used[i]>1)return 0;
+  if(d->used[i]){if(!zchannel_valid(&d->entries[i]))return 0;count++;}
  }
- if(count!=s->channels.count)return 0;
+ if(count!=d->count)return 0;
  for(unsigned i=0;i<2;i++){
-  if(s->radio.mode[i]>1||s->radio.memory[i]>=ZCHANNEL_CAPACITY)return 0;
-  if(s->radio.vfo[i].rx_hz&&!zchannel_valid(&s->radio.vfo[i]))return 0;
-  if(s->radio.mode[i]&&!s->channels.used[s->radio.memory[i]])return 0;
+  if(r->mode[i]>1||r->memory[i]>=ZCHANNEL_CAPACITY)return 0;
+  if(r->vfo[i].rx_hz&&!zchannel_valid(&r->vfo[i]))return 0;
+  if(r->mode[i]&&!d->used[r->memory[i]])return 0;
  }
  return 1;
 }
-size_t zsettings_encode(const zsettings*s,uint8_t*out,size_t cap){
- if(!out||!valid(s))return 0;
- size_t n=BASE+30u*s->channels.count;if(cap<n)return 0;
- memset(out,0,n);memcpy(out,"ZCFG",4);w16(out+4,1);w16(out+6,HDR);w32(out+8,(uint32_t)n);w16(out+12,s->channels.count);
- uint8_t*p=out+HDR;p[0]=s->daylight;p[1]=s->radio.active;p[2]=s->radio.mode[0];p[3]=s->radio.mode[1];
- w16(p+4,s->radio.memory[0]);w16(p+6,s->radio.memory[1]);
- for(unsigned i=0;i<2;i++)if(s->radio.vfo[i].rx_hz)pack(p+META+i*CH,&s->radio.vfo[i]);
+size_t zsettings_encode_parts(const zchannel_db*d,const zradio_state*r,uint8_t daylight,uint8_t*out,size_t cap){
+ if(!out||!valid_parts(d,r,daylight))return 0;
+ size_t n=BASE+30u*d->count;if(cap<n)return 0;
+ memset(out,0,n);memcpy(out,"ZCFG",4);w16(out+4,1);w16(out+6,HDR);w32(out+8,(uint32_t)n);w16(out+12,d->count);
+ uint8_t*p=out+HDR;p[0]=daylight;p[1]=r->active;p[2]=r->mode[0];p[3]=r->mode[1];
+ w16(p+4,r->memory[0]);w16(p+6,r->memory[1]);
+ for(unsigned i=0;i<2;i++)if(r->vfo[i].rx_hz)pack(p+META+i*CH,&r->vfo[i]);
  p=out+BASE;
- for(unsigned i=0;i<ZCHANNEL_CAPACITY;i++)if(s->channels.used[i]){w16(p,(uint16_t)i);pack(p+2,&s->channels.entries[i]);p+=30;}
+ for(unsigned i=0;i<ZCHANNEL_CAPACITY;i++)if(d->used[i]){w16(p,(uint16_t)i);pack(p+2,&d->entries[i]);p+=30;}
  w32(out+16,crc(out+HDR,n-HDR));return n;
 }
-int zsettings_decode(zsettings*out,zsettings*scratch,const uint8_t*b,size_t n){
- if(!out||!scratch||out==scratch||!b||n<BASE||n>ZSETTINGS_MAX_BYTES||memcmp(b,"ZCFG",4)||u16(b+4)!=1||u16(b+6)!=HDR||u32(b+8)!=n||u16(b+14))return 0;
+size_t zsettings_encode(const zsettings*s,uint8_t*out,size_t cap){
+ return s?zsettings_encode_parts(&s->channels,&s->radio,s->daylight,out,cap):0;
+}
+int zsettings_stage(zsettings*scratch,const uint8_t*b,size_t n){
+ if(!scratch||!b||n<BASE||n>ZSETTINGS_MAX_BYTES||memcmp(b,"ZCFG",4)||u16(b+4)!=1||u16(b+6)!=HDR||u32(b+8)!=n||u16(b+14))return 0;
  unsigned count=u16(b+12);
  if(count>ZCHANNEL_CAPACITY||n!=BASE+30u*count||crc(b+HDR,n-HDR)!=u32(b+16))return 0;
  memset(scratch,0,sizeof(*scratch));
@@ -60,6 +63,9 @@ int zsettings_decode(zsettings*out,zsettings*scratch,const uint8_t*b,size_t n){
   unsigned slot=u16(p);zchannel c;
   if(slot>=ZCHANNEL_CAPACITY||scratch->channels.used[slot]||!unpack(p+2,&c,0)||!zchannel_save(&scratch->channels,slot,&c))return 0;
  }
- if(!valid(scratch))return 0;
+ return valid_parts(&scratch->channels,&scratch->radio,scratch->daylight);
+}
+int zsettings_decode(zsettings*out,zsettings*scratch,const uint8_t*b,size_t n){
+ if(!out||!scratch||out==scratch||!zsettings_stage(scratch,b,n))return 0;
  *out=*scratch;return 1;
 }
