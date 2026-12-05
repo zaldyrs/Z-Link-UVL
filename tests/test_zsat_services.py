@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
         self.raw=fixture();self.track=c.create_string_buffer(self.raw);self.side=encode_services(self.raw,[entry()]);self.db=DB()
     def open(self,side=None,t=1000):
         raw=self.side if side is None else side
-        self.buf=c.create_string_buffer(raw)
+        self.buf=c.create_string_buffer(bytes(raw))
         return self.l.zsat_service_open(c.byref(self.db),self.track,len(self.raw),self.buf,len(raw),t)
     def test_read(self):
         self.assertEqual(len(self.side),64)
