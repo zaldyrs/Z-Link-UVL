@@ -5,6 +5,7 @@ No radio write operation exists in this version.
 import argparse, asyncio, datetime as dt, hashlib, json, math, pathlib, re, sys, tempfile, unittest, urllib.request, zipfile
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
 import build_passes as bp
+from zsat_services import encode_services
 from build_satellite_data import parse_tle
 UTC=dt.timezone.utc
 BASE="https://raw.githubusercontent.com/zaldyrs/Z-Link-UVL/main/sat/data/"
@@ -84,7 +85,7 @@ def prepare(data,p,now,hours,minel,out):
     selected=[m for m in selected if any(x["mode_id"]==m["id"] for x in passes)]
     blob=bp.encode(passes,now,end,p,valid_until=valid);bp.validate(blob)
     obj={"schema":"zlink.observer.fm-aprs.v1","observer":p,"generated_utc":now.isoformat(),"valid_until_utc":valid.isoformat(),"hours":hours,"min_el":minel,"attribution":data["attribution"],"factory_tyt_upload_supported":False,"modes":selected,"passes":passes,"excluded":data["excluded"]+rejected}
-    files={"observer.json":bp.jsonbytes(obj),"tracking.zsat":blob}
+    files={"observer.json":bp.jsonbytes(obj),"tracking.zsat":blob,"services.zsrv":encode_services(blob,passes)}
     unique={m["norad"]:m for m in selected}
     files["selected.tle"]=("\n".join(m["name"]+"\n"+"\n".join(m["tle"]) for m in unique.values())+"\n").encode()
     files["manifest.json"]=bp.jsonbytes({"schema":"zlink.observer.manifest.v1","generated_utc":now.isoformat(),"valid_until_utc":valid.isoformat(),"factory_tyt_upload_supported":False,"files":{k:{"sha256":hashlib.sha256(v).hexdigest(),"bytes":len(v)} for k,v in files.items()}})
@@ -139,6 +140,7 @@ class Tests(unittest.TestCase):
             self.assertGreater(len(obj["passes"]),0)
             with zipfile.ZipFile(path) as z:
                 self.assertIsNone(z.testzip());self.assertGreater(bp.validate(z.read("tracking.zsat")),0)
+                self.assertEqual(z.read("services.zsrv"),encode_services(z.read("tracking.zsat"),obj["passes"]))
                 manifest=json.loads(z.read("manifest.json"))
                 for name,meta in manifest["files"].items():self.assertEqual(hashlib.sha256(z.read(name)).hexdigest(),meta["sha256"])
     def test_integrity(self):
