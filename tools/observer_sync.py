@@ -63,7 +63,7 @@ def prepare(data,p,now,hours,minel,out):
         ps,skip,_=bp.predict([row],now,p)
         if not ps:
             rejected.append({"id":m["id"],"reason":"propagation error" if skip else "no pass above minimum elevation"});continue
-        valid=min(end,stamp(m["epoch_utc"])+dt.timedelta(hours=72),stamp(m["activity"]["last_heard_utc"])+dt.timedelta(days=7),stamp(data["generated_utc"])+dt.timedelta(hours=12))
+        valid=min(end,stamp(m["epoch_utc"])+dt.timedelta(hours=72),stamp(m["activity"]["last_heard_utc"])+dt.timedelta(days=7),stamp(data["generated_utc"])+dt.timedelta(hours=30))
         if valid<=now: continue
         ps=[x for x in ps if stamp(x["los_utc"])<=valid]
         if not ps:
@@ -78,7 +78,7 @@ def prepare(data,p,now,hours,minel,out):
         passes.extend(ps)
     if not passes: raise ValueError("No eligible pass. No upload package generated. Review location, activity and source freshness.")
     passes.sort(key=lambda x:(x["points"][0]["utc"],x["mode_id"]))
-    valid=min([end,stamp(data["generated_utc"])+dt.timedelta(hours=12)]+[stamp(m["epoch_utc"])+dt.timedelta(hours=72) for m in selected]+[stamp(m["activity"]["last_heard_utc"])+dt.timedelta(days=7) for m in selected])
+    valid=min([end,stamp(data["generated_utc"])+dt.timedelta(hours=30)]+[stamp(m["epoch_utc"])+dt.timedelta(hours=72) for m in selected]+[stamp(m["activity"]["last_heard_utc"])+dt.timedelta(days=7) for m in selected])
     passes=[x for x in passes if stamp(x["los_utc"])<=valid]
     if not passes: raise ValueError("No pass before common package expiry")
     selected=[m for m in selected if any(x["mode_id"]==m["id"] for x in passes)]
@@ -126,6 +126,21 @@ class Tests(unittest.TestCase):
     def test_doppler_sign(self):
         rx,tx,rate=435000000,145000000,-5000
         self.assertGreater(-rx*rate/bp.C,0);self.assertLess(tx*rate/bp.C,0)
+    def test_package(self):
+        now=dt.datetime(2026,12,5,tzinfo=UTC)
+        def seal(s):
+            s=s[:68].ljust(68);return s+str(sum(int(c) if c.isdigit() else int(c=="-") for c in s)%10)
+        l1=seal("1 25544U 98067A   26338.50000000  .00010000  00000-0  18000-3 0  999")
+        l2=seal("2 25544  51.6400  10.0000 0005000  20.0000  30.0000 15.5000000012345")
+        m={"id":"TEST-FM","norad":25544,"name":"synthetic","mode":"FM","tle":[l1,l2],"epoch_utc":"2026-12-04T12:00:00+00:00","rx_hz":437800000,"tx_hz":145990000,"tx_ctcss_hz":67,"activity":{"heard_reports":1,"last_heard_utc":now.isoformat()}}
+        data={"modes":[m],"generated_utc":now.isoformat(),"attribution":"synthetic test","excluded":[]}
+        with tempfile.TemporaryDirectory() as d:
+            obj,path=prepare(data,profile("OI33",None,None,250),now,24,5,pathlib.Path(d))
+            self.assertGreater(len(obj["passes"]),0)
+            with zipfile.ZipFile(path) as z:
+                self.assertIsNone(z.testzip());self.assertGreater(bp.validate(z.read("tracking.zsat")),0)
+                manifest=json.loads(z.read("manifest.json"))
+                for name,meta in manifest["files"].items():self.assertEqual(hashlib.sha256(z.read(name)).hexdigest(),meta["sha256"])
     def test_integrity(self):
         now=dt.datetime.now(UTC);raw=bp.jsonbytes({"schema":"zlink.fm-aprs.v1","generated_utc":now.isoformat()})
         manifest={"files":{"fm-aprs.json":{"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}}}
