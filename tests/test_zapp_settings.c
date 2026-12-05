@@ -5,7 +5,7 @@
 #include <string.h>
 static zapp a;
 static zsettings src,dst,scratch;
-static uint8_t buf[ZSETTINGS_MAX_BYTES];
+static uint8_t buf[ZSETTINGS_MAX_BYTES],parts[ZSETTINGS_MAX_BYTES];
 typedef struct{int rects,texts,freq,no_gps,station;} capture;
 static void rect(void*v,int x,int y,int w,int h,uint16_t col){
  capture*c=v;(void)col;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=240&&y+h<=320);c->rects++;
@@ -42,6 +42,9 @@ int main(void){
  zapp_tick(&a,99);assert(!a.clock_valid&&!a.gps.valid&&!a.stations.count);
  src.channels=a.channels;src.radio=a.radio;src.daylight=1;
  size_t size=zsettings_encode(&src,buf,sizeof(buf));assert(size==114);
+ assert(zsettings_encode_parts(&src.channels,&src.radio,src.daylight,parts,sizeof(parts))==size&&!memcmp(parts,buf,size));
+ assert(zsettings_stage(&scratch,parts,size)&&scratch.radio.active==src.radio.active&&scratch.channels.count==src.channels.count);
+ parts[size-1]^=1;assert(!zsettings_stage(&scratch,parts,size));
  assert(zsettings_decode(&dst,&scratch,buf,size)&&dst.daylight==1&&dst.radio.mode[0]==1);
  assert(zchannel_get(&dst.channels,0,&ch)&&ch.rx_hz==145500000);
  buf[size-1]^=1;assert(!zsettings_decode(&dst,&scratch,buf,size)&&dst.daylight==1);
