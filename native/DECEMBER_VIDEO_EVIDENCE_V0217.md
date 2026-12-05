@@ -1,0 +1,8 @@
+# December video evidence V0.2.17
+Reviewed the actual UID file.mp4 (13.37 s) and ACT activation.mp4 (12.23 s) from 20261202085413_1346.zip. No device identifiers or screen captures published.
+- At approximately 0.5 s in ACT activation.mp4, title bar: UVL-15W Programming Software Version 3.06.08, BUILD DATE Jun 8 2026 16:31:24. This is the CPS version in the demo, not the installed radio firmware.
+- Visible system_def.h background at approximately 0.5 s: ZONE_NAME_SETTINGS_DATA_ADDR 0x0001B000, ZONE_SETTING_DATA_ADDR 0x0001B200, ZONE_SETTING_DATA_LEN 0x200. Same addresses visible in UID file.mp4. No MCU or bootloader map visible.
+- Original July storage V1.0 sections 4.1 and 5.1 corroborate these addresses and document legacy 16 groups, 128 slots per group, 16-bit little-endian zero-based channel indexes and FFFF empty entries. Zone table 0x18000, scan-list table 0x19000, membership bitmap areas 0x1A000/0x1A800, selections 0x1B200/0x1B600. These are external codeplug addresses, not MCU execution addresses. Later 32-list layout remains unknown.
+- Reopened private 20261205 CHIRP backup: both legacy tables contain only FFFF entries (2048 slots each), membership bitmap areas both entirely FF, both pairs of selection bytes FF. No populated legacy entries. Do not interpret all-FF bitmap as confirmed membership, or assume the newer layout matches the legacy one.
+- New offline tools/legacy_zone_audit.py reports aggregate structure only, not channel indexes or names. No write or activation support.
+No evidence of exact MCU, executable image addresses or compatible downgrade. July reference remains locked; flash authorization NO-GO.
