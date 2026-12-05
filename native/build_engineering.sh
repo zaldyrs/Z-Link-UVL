@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-/tmp/zlink-engineering}"
 mkdir -p "$out"
-sources=(zsat_reader zsat_navigation zsat_service zui zaprs zui_draw zgps zchannel zapp zsettings zfb zsync ztyt_reference ztyt_stream zboard zpanel engineering_probe)
+sources=(zsat_reader zsat_navigation zsat_service zui zaprs zui_draw zgps zchannel zapp zsettings zfb zsync ztyt_reference ztyt_stream zboard zpanel zrx engineering_probe)
 objects=()
 for src in "${sources[@]}"; do
     arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -std=c99 -Os -g0 -ffunction-sections -fdata-sections -Wall -Wextra -fstack-usage -Inative -c "native/$src.c" -o "$out/$src.o"
