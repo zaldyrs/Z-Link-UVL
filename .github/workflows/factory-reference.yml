@@ -1,0 +1,22 @@
+name: Factory reference validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/ztyt_reference.*'
+      - 'tests/test_ztyt_reference.c'
+      - '.github/workflows/factory-reference.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test factory layout with synthetic backup
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/ztyt_reference.c tests/test_ztyt_reference.c -o /tmp/tyt-reference
+          /tmp/tyt-reference
+      - name: Compile Cortex-M4 object only
+        run: clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -Inative -c native/ztyt_reference.c -o /tmp/tyt-reference.o
