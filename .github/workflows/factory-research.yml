@@ -9,13 +9,14 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: september-recovery
             url: https://www.tyt888.com/uploads/file/20260922/20260922162437.zip
+            seconds: 1500
           - name: december-uid
             url: https://www.tyt888.com/uploads/file/20261202/20261202085413_1346.zip
           - name: december-firmware
@@ -33,8 +34,9 @@ jobs:
       - name: Download public vendor archive to temporary runner only
         env:
           URL: ${{ matrix.url }}
+          DOWNLOAD_SECONDS: ${{ matrix.seconds || 180 }}
         run: |
-          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 180 --max-filesize 536870912 --output "$RUNNER_TEMP/vendor.zip" "$URL"
+          curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time "$DOWNLOAD_SECONDS" --max-filesize 536870912 --output "$RUNNER_TEMP/vendor.zip" "$URL"
       - name: Inspect metadata only
         run: python3 tools/factory_inventory.py "$RUNNER_TEMP/vendor.zip"
       - name: Remove vendor archive
