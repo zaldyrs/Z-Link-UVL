@@ -7,6 +7,10 @@ on:
       - 'native/zsat_navigation.h'
       - 'native/zsat_reader.c'
       - 'tests/test_zsat_navigation.py'
+      - 'native/zsat_service.c'
+      - 'native/zsat_service.h'
+      - 'tools/zsat_services.py'
+      - 'tests/test_zsat_services.py'
       - 'tools/detect_tyt_mode.ps1'
       - '.github/workflows/native-parallel.yml'
 permissions:
@@ -18,10 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/test_zsat_navigation.py
+      - run: python3 tests/test_zsat_services.py
       - name: Compile portable Cortex-M4 objects, not flashable firmware
         run: |
           clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_navigation.c -o /tmp/zsat_navigation.o
-          file /tmp/zsat_navigation.o
+          clang --target=arm-none-eabi -mcpu=cortex-m4 -mthumb -ffreestanding -Os -std=c99 -Wall -Wextra -Werror -c native/zsat_service.c -o /tmp/zsat_service.o
+          file /tmp/zsat_navigation.o /tmp/zsat_service.o
   usb-detection:
     runs-on: windows-latest
     timeout-minutes: 5
