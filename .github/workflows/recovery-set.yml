@@ -1,0 +1,15 @@
+name: Offline recovery candidate audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/recovery_set_30921.py'
+      - '.github/workflows/recovery-set.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/recovery_set_30921.py --test
