@@ -1,0 +1,15 @@
+name: Stock CI-T readback fixtures
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/stock_cit_read.py'
+      - '.github/workflows/stock-cit.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/stock_cit_read.py --test
