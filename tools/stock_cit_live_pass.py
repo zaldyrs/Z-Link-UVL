@@ -27,6 +27,10 @@ def select(data, mode, aos, now):
     if (p["norad"], p["rx_hz"]) != SUPPORTED[mode] or p["mode"] != "FM":
         raise ValueError("Unexpected satellite identity or downlink")
     rows = plan_pass(data, p, now)
+    stop = min(stamp(p["los_utc"]), stamp(data["valid_until_utc"]))
+    rows = [r for r in rows if r["utc"] < stop]
+    if not rows:
+        raise ValueError("No samples strictly before LOS or package expiry")
     base = p["rx_hz"]
     if any(abs(r["target_hz"]-base)>30000 or r["target_hz"]%100 for r in rows):
         raise ValueError("Unexpected frequency correction")

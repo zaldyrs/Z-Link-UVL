@@ -112,6 +112,7 @@ class Tests(unittest.TestCase):
         t,d,p=PlannerTests().fixture()
         d["modes"][0]["id"]="ISS-FM"
         p["mode_id"]="ISS-FM"
+        p["los_utc"]=iso(t+90.5)
         for i,row in enumerate(p["points"]):
             row["az_deg"]=(350+10*i)%360
         return t,d,p
@@ -126,6 +127,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(geometry(p,t+75)["az_deg"],0)
         self.assertEqual(geometry(p,t+67.5)["az_deg"],355)
         self.assertEqual(out["snapshots"][-1]["target_hz"],437791200)
+    def test_exact_los_excluded(self):
+        t,d,p=self.fixture()
+        p["los_utc"]=iso(t+90)
+        out=replay(d,"ISS-FM",p["aos_utc"],t)
+        self.assertEqual(out["status"],"complete")
+        self.assertEqual(out["verified_samples"],30)
+        self.assertEqual(out["last_utc"],iso(t+89))
     def test_standby(self):
         v=VirtualRadio(436795000,1000)
         events=[]
