@@ -1,0 +1,15 @@
+name: Stock CI-T pass planner fixtures
+on:
+  push:
+    paths:
+      - 'tools/stock_cit_pass_plan.py'
+      - '.github/workflows/stock-cit-pass.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/stock_cit_pass_plan.py --test
