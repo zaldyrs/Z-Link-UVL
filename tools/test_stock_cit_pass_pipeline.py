@@ -9,6 +9,7 @@ import tempfile
 import unittest
 import observer_sync as sync
 import stock_cit_pass_plan as planner
+import stock_cit_session as session
 
 FIXTURE = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "cit-20261208"
 
@@ -39,6 +40,11 @@ class TestPipeline(unittest.TestCase):
                               "uhf_passes": len(uhf),
                               "first_uhf_preview": planner.inspect(loaded, now.timestamp(), uhf[0]["index"]),
                               "radio_io": False}, indent=2))
+            replay = session.replay(loaded, uhf[0]["mode_id"], uhf[0]["aos_utc"], now.timestamp())
+            self.assertEqual(replay["status"], "complete")
+            self.assertFalse(replay["radio_io"])
+            self.assertEqual(replay["verified_samples"], replay["requested_samples"])
+            print(json.dumps({"archived_replay": {k:v for k,v in replay.items() if k!="snapshots"}}, indent=2))
             with self.assertRaises(ValueError):
                 planner.load_package(path, planner.stamp(loaded["valid_until_utc"]))
 
