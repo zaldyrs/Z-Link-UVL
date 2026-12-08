@@ -43,6 +43,7 @@
   if(d?.bearing_deg!=null)$("needle").setAttribute("transform","rotate("+d.bearing_deg+" 110 110)");
   put("station-note",station?station.callsign+" · "+A.age(station.latest.utc,now)+" old · reported "+station.latest.source+(now-A.stamp(station.latest.utc)>900000?" · stale (>15 min)":""):"No station selected.");
   globalThis.ZAprsMap?.update(own,stations,selected,ownTrack);
+  $("track-export").disabled=!ownTrack.length;
   const ownHistory=$("own-history");ownHistory.replaceChildren();
   put("own-track-note",ownTrack.length+" recorded fixes · memory only · newest 100 shown");
   for(const f of ownTrack.slice(-100).reverse()){const tr=document.createElement("tr");for(const t of [time(f.own.utc),f.own.lat.toFixed(5),f.own.lon.toFixed(5),Math.round(f.accuracy_m)+" m"]){const td=document.createElement("td");td.textContent=t;tr.append(td)}ownHistory.append(tr)}
@@ -74,6 +75,7 @@
  });
  $("gps-stop").addEventListener("click",()=>watch.stop());
  $("track-clear").addEventListener("click",()=>{ownTrack=[];render()});
+ $("track-export").addEventListener("click",()=>{if(!ownTrack.length)return;const xml=globalThis.ZAprsGps.gpx(ownTrack);const u=URL.createObjectURL(new Blob([xml],{type:"application/gpx+xml"}));const a=document.createElement("a");a.href=u;a.download="zlink-gps-track-"+new Date().toISOString().replace(/[:.]/g,"-")+".gpx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){generation++;if(live.isActive())live.stop("Live feed paused: page hidden. Restart manually.");if(watch.isActive())watch.stop("GPS stopped: page hidden. Restart manually.")}});
  window.addEventListener("pagehide",()=>{generation++;live.stop();watch.stop()});
  $("demo").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(A.validate(A.demo()));put("status","DEMO ONLY — fictional stations and illustrative own position.")});
@@ -108,6 +110,6 @@
  });
  $("selected").addEventListener("change",()=>{selected=$("selected").value;render()});
  $("range").addEventListener("change",render);$("orientation").addEventListener("change",render);
- $("theme").addEventListener("click",()=>document.body.classList.toggle("light"));
+ 
  render();
 })();

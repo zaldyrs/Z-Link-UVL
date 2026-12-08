@@ -62,7 +62,7 @@ function start(){
       if(r){samples=r.snapshots;$("seek").max=samples.length-1;$("seek").value=0;$("seek").disabled=samples.length<2;put("sat",r.mode_id+" · simulated RX");put("base","Reference "+mhz(r.base_rx_hz)+" MHz");$("track").setAttribute("points",samples.map(s=>polar(s.az_deg,s.el_deg).join(",")).join(" "));renderSample();put("replaynote","Virtual radio result: "+String(r.status)+" · "+String(r.verified_samples)+" simulated samples. No measured RF reception or live control.")}
     }catch(e){if(token!==generation)return;clear();put("status","Import rejected: "+e.message)}
   });
-  $("seek").addEventListener("input",renderSample);$("filter").addEventListener("change",table);$("theme").addEventListener("click",()=>document.body.classList.toggle("light"));
+  $("seek").addEventListener("input",renderSample);$("filter").addEventListener("change",table);
 }
 if(typeof module!=="undefined")module.exports={validate,polar,wib};
 if(typeof document!=="undefined")start();

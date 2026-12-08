@@ -23,6 +23,18 @@
   }
   return [...kept,f].slice(-MAX_POINTS);
  }
+ function gpx(points){
+  if(!Array.isArray(points)||!points.length||points.length>MAX_POINTS)throw Error("No valid recorded GPS track");
+  let last=-Infinity;
+  const rows=points.map(f=>{
+   const p=f.own,t=A.stamp(p.utc);
+   if(t<=last||!Number.isFinite(p.lat)||p.lat< -90||p.lat>90||!Number.isFinite(p.lon)||p.lon< -180||p.lon>180)throw Error("Invalid track point");
+   last=t;
+   const ele=Number.isFinite(p.alt_m)?"<ele>"+p.alt_m+"</ele>":"";
+   return '<trkpt lat="'+p.lat.toFixed(7)+'" lon="'+p.lon.toFixed(7)+'">'+ele+'<time>'+new Date(t).toISOString()+'</time></trkpt>';
+  });
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Z-Link UVL Navigator" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Z-Link GPS track</name><trkseg>'+rows.join("")+'</trkseg></trk></gpx>\n';
+ }
  function controller({onFix,onStatus,geo}){
   let id=null,epoch=0;
   function stop(reason="GPS tracking stopped. Last fix retained."){
@@ -37,6 +49,6 @@
   }
   return {start,stop,isActive:()=>id!==null};
  }
- if(typeof module!=="undefined")module.exports={fix,append,controller,MAX_POINTS,MAX_AGE};
- else globalThis.ZAprsGps={fix,append,controller};
+ if(typeof module!=="undefined")module.exports={fix,append,gpx,controller,MAX_POINTS,MAX_AGE};
+ else globalThis.ZAprsGps={fix,append,gpx,controller};
 })();
