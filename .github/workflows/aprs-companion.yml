@@ -92,3 +92,39 @@ jobs:
           assert.throws(()=>adapt(st,newer,null,t));
           console.log('Server adapter compatibility PASS against source-derived fixture; no production access');
           JS
+
+      - run: node --check docs/companion/aprs-live.js
+      - run: node --check docs/companion/aprs-gps.js
+      - name: Foreground GPS and fixed read-only API
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const G=require('./docs/companion/aprs-gps.js');
+          const L=require('./docs/companion/aprs-live.js');
+          const now=Date.parse('2026-12-09T01:00:00Z');
+          const p=(t,lat=0,acc=8)=>({timestamp:t,coords:{latitude:lat,longitude:0,accuracy:acc,speed:2,heading:45,altitude:100}});
+          const a=G.fix(p(now),now);
+          assert.equal(a.own.speed_kmh,7.2);
+          assert.equal(a.own.course_deg,45);
+          assert.throws(()=>G.fix(p(now,0,101),now));
+          assert.throws(()=>G.fix(p(now-31000),now));
+          assert.equal(G.append([a],G.fix(p(now+6000),now+6000),now+6000).length,1);
+          assert.equal(G.append([a],G.fix(p(now+6000,.001),now+6000),now+6000).length,2);
+          assert.equal(G.append([a],G.fix(p(now+61000),now+61000),now+61000).length,2);
+          assert.equal(G.append([a],G.fix(p(now+7*3600000),now+7*3600000),now+7*3600000).length,1);
+          let success,clear=0,fixes=0;
+          const g=G.controller({geo:{watchPosition:f=>{success=f;return 0},clearWatch:id=>{assert.equal(id,0);clear++}},onFix:()=>fixes++,onStatus:()=>{}});
+          g.start();assert.equal(g.isActive(),true);success(p(Date.now()));g.stop();success(p(Date.now()));
+          assert.equal(fixes,1);assert.equal(clear,1);assert.equal(g.isActive(),false);
+          (async()=>{
+            const calls=[];
+            const fetcher=async(path,opts)=>{calls.push(path);assert.equal(opts.method,'GET');assert.equal(opts.credentials,'same-origin');assert.equal(opts.redirect,'error');return new Response(JSON.stringify(path.includes('tracks')?{tracks:{}}:{stations:[]}),{headers:{'content-type':'application/json'}})};
+            const s=await L.snapshot(new AbortController().signal,fetcher);
+            assert.deepEqual(calls,L.PATHS);assert.deepEqual(s.stations,{stations:[]});
+            await assert.rejects(()=>L.read('/api/admin',undefined,fetcher));
+            await assert.rejects(()=>L.read(L.PATHS[0],undefined,async()=>new Response('denied',{status:401})));
+            await assert.rejects(()=>L.read(L.PATHS[0],undefined,async()=>new Response('<html>login</html>',{headers:{'content-type':'text/html'}})));
+            await assert.rejects(()=>L.read(L.PATHS[0],undefined,async()=>new Response('x'.repeat(4*1024*1024+1),{headers:{'content-type':'application/json'}})));
+            console.log('GPS lifecycle, bounded track and read-only snapshot tests PASS');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
