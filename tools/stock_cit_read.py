@@ -28,7 +28,7 @@ def decode_frame(frame, command):
             raise ValueError("Frequency out of expected encoding range")
         return {"frequency_hz": hz}
     if len(data) != 2 or data[1] not in (1,2,3):
-        raise ValueError("Unexpected mode response")
+        raise ValueError("Unexpected mode response data length=%d hex=%s" % (len(data), data[:8].hex(" ")))
     return {"mode_code": data[0], "filter_code": data[1]}
 
 def read_one(serial_port, command):
@@ -72,8 +72,9 @@ def query(port, baud, mode):
         if mode:
             try:
                 out.update(read_one(s, 4))
-            except (ValueError, TimeoutError):
+            except (ValueError, TimeoutError) as e:
                 out["mode_readback"] = "unsupported_or_unconfirmed"
+                out["mode_error"] = str(e)
     return out
 
 class Tests(unittest.TestCase):
