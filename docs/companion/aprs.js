@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const A=globalThis.ZAprs,$=id=>document.getElementById(id),put=(id,v)=>{$(id).textContent=v},NS="http://www.w3.org/2000/svg";
- let data=null,selected="",generation=0;
+ let data=null,selected="",generation=0,ownTrack=[];
  const el=(name,attrs={},text)=>{const n=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n};
  const distance=x=>x==null?"—":x<1000?Math.round(x)+" m":(x/1000).toFixed(2)+" km";
  const bearing=x=>x==null?"—":String(Math.round(x)%360).padStart(3,"0")+"°";
@@ -42,17 +42,45 @@
   $("needle").setAttribute("visibility",d?.bearing_deg==null?"hidden":"visible");
   if(d?.bearing_deg!=null)$("needle").setAttribute("transform","rotate("+d.bearing_deg+" 110 110)");
   put("station-note",station?station.callsign+" · "+A.age(station.latest.utc,now)+" old · reported "+station.latest.source+(now-A.stamp(station.latest.utc)>900000?" · stale (>15 min)":""):"No station selected.");
-  globalThis.ZAprsMap?.update(own,stations,selected);
+  globalThis.ZAprsMap?.update(own,stations,selected,ownTrack);
+  const ownHistory=$("own-history");ownHistory.replaceChildren();
+  put("own-track-note",ownTrack.length+" recorded fixes · memory only · newest 100 shown");
+  for(const f of ownTrack.slice(-100).reverse()){const tr=document.createElement("tr");for(const t of [time(f.own.utc),f.own.lat.toFixed(5),f.own.lon.toFixed(5),Math.round(f.accuracy_m)+" m"]){const td=document.createElement("td");td.textContent=t;tr.append(td)}ownHistory.append(tr)}
   const history=$("history");history.replaceChildren();
   put("track-note",station?station.track.length+" imported positions · newest first":"Select a station to inspect imported positions.");
   if(station)for(const f of station.track.slice().reverse()){const tr=document.createElement("tr");for(const t of [time(f.utc),f.lat.toFixed(5),f.lon.toFixed(5),f.source]){const td=document.createElement("td");td.textContent=t;tr.append(td)}history.append(tr)}
  }
- function load(d){globalThis.ZAprsMap?.stop();data=d;selected=d?.stations[0]?.callsign??"";const s=$("selected");s.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No station";s.append(empty);for(const st of d?.stations??[]){const o=document.createElement("option");o.value=st.callsign;o.textContent=st.callsign;s.append(o)}s.value=selected;s.disabled=!d?.stations.length;render()}
- $("demo").addEventListener("click",()=>{generation++;$("file").value="";load(A.validate(A.demo()));put("status","DEMO ONLY — fictional stations and illustrative own position.")});
- $("clear").addEventListener("click",()=>{generation++;$("file").value="";load(null);put("status","Cleared. No data loaded.")});
- $("file").addEventListener("change",async()=>{const token=++generation;load(null);const f=$("file").files[0];if(!f){put("status","No file selected.");return}try{if(f.size>4*1024*1024)throw Error("File exceeds 4 MiB");const parsed=A.validate(JSON.parse(await f.text()));if(token!==generation)return;load(parsed);put("status",(parsed.demo?"DEMO ONLY":"IMPORTED · source not independently verified")+" · "+parsed.stations.length+" stations. No radio control.")}catch(e){if(token!==generation)return;load(null);put("status","Import rejected: "+e.message)}});
+ function load(d,preserve=false){if(!preserve)globalThis.ZAprsMap?.stop();data=d;selected=preserve&&d?.stations.some(s=>s.callsign===selected)?selected:d?.stations[0]?.callsign??"";const s=$("selected");s.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No station";s.append(empty);for(const st of d?.stations??[]){const o=document.createElement("option");o.value=st.callsign;o.textContent=st.callsign;s.append(o)}s.value=selected;s.disabled=!d?.stations.length;render()}
+ const live=globalThis.ZAprsLive.controller({onData:({stations,tracks})=>{
+  const result=globalThis.ZAprsServer.adapt(stations,tracks,data?.demo?null:data?.own??null);
+  load(result.normalized,true);
+  put("status","Server snapshot · "+result.normalized.stations.length+" stations · "+result.omitted+" without coordinates omitted. Reported sources only.");
+ },onStatus:(msg,active)=>{put("live-note",msg);$("live").disabled=active;$("live-stop").disabled=!active}});
+ const watch=globalThis.ZAprsGps.controller({geo:navigator.geolocation,onFix:f=>{
+  if(data?.demo)throw Error("Clear demo before GPS");
+  data={demo:false,stations:data?.stations??[],own:f.own};
+  ownTrack=globalThis.ZAprsGps.append(ownTrack,f);render();globalThis.ZAprsMap?.follow(f.own);
+ },onStatus:(msg,active)=>{put("gps-note",msg);$("gps-watch").disabled=active;$("gps-stop").disabled=!active;$("gps").disabled=active}});
+ function resetSources(){live.stop();watch.stop();ownTrack=[];}
+ $("live").addEventListener("click",()=>{
+  if(data?.demo){put("live-note","Clear demo before live server access.");return}
+  if(document.hidden){put("live-note","Keep this page visible.");return}
+  generation++;live.start();
+ });
+ $("live-stop").addEventListener("click",()=>live.stop());
+ $("gps-watch").addEventListener("click",()=>{
+  if(data?.demo||document.hidden){put("gps-note","Clear demo and keep the page visible.");return}
+  generation++;globalThis.ZAprsMap?.stop();watch.start();
+ });
+ $("gps-stop").addEventListener("click",()=>watch.stop());
+ $("track-clear").addEventListener("click",()=>{ownTrack=[];render()});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){generation++;if(live.isActive())live.stop("Live feed paused: page hidden. Restart manually.");if(watch.isActive())watch.stop("GPS stopped: page hidden. Restart manually.")}});
+ window.addEventListener("pagehide",()=>{generation++;live.stop();watch.stop()});
+ $("demo").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(A.validate(A.demo()));put("status","DEMO ONLY — fictional stations and illustrative own position.")});
+ $("clear").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(null);put("status","Cleared. No data loaded.")});
+ $("file").addEventListener("change",async()=>{resetSources();const token=++generation;load(null);const f=$("file").files[0];if(!f){put("status","No file selected.");return}try{if(f.size>4*1024*1024)throw Error("File exceeds 4 MiB");const parsed=A.validate(JSON.parse(await f.text()));if(token!==generation)return;load(parsed);put("status",(parsed.demo?"DEMO ONLY":"IMPORTED · source not independently verified")+" · "+parsed.stations.length+" stations. No radio control.")}catch(e){if(token!==generation)return;load(null);put("status","Import rejected: "+e.message)}});
  $("server-import").addEventListener("click",async()=>{
-  const token=++generation;load(null);$("file").value="";
+  resetSources();const token=++generation;load(null);$("file").value="";
   try{
    const st=$("server-stations").files[0],tr=$("server-tracks").files[0];
    if(!st||st.size>4*1024*1024||(tr&&tr.size>4*1024*1024))throw Error("Select station JSON; each file must be at most 4 MiB");
@@ -62,7 +90,7 @@
   }catch(e){if(token!==generation)return;load(null);put("status","Server import rejected: "+e.message)}
  });
  $("gps").addEventListener("click",()=>{
-  if(data?.demo){put("gps-note","Clear demo data before using real GPS.");return}
+  if(data?.demo||document.hidden){put("gps-note","Clear demo data and keep this page visible before using real GPS.");return}
   if(!navigator.geolocation){put("gps-note","Location is unavailable in this browser.");return}
   const token=++generation;put("gps-note","Requesting device location…");
   navigator.geolocation.getCurrentPosition(p=>{
