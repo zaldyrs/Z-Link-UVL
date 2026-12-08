@@ -1,0 +1,19 @@
+name: Stock CI-T Doppler replay fixtures
+on:
+  push:
+    paths:
+      - 'tools/stock_cit_doppler_replay.py'
+      - 'tools/stock_cit_read.py'
+      - 'tools/stock_cit_tune_test.py'
+      - '.github/workflows/stock-cit-doppler.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/stock_cit_read.py --test
+      - run: python3 tools/stock_cit_tune_test.py --test
+      - run: python3 tools/stock_cit_doppler_replay.py --test
