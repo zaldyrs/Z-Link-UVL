@@ -2,10 +2,11 @@
 (() => {
  const $=id=>document.getElementById(id);
  let map=null,overlay=null,lastOwn=null,lastStation=null,enabled=false;
- function render(own,stations,selected){
+ function render(own,stations,selected,ownTrack=[]){
   lastOwn=own;lastStation=stations.find(s=>s.callsign===selected);
   if(!map)return;
   overlay.clearLayers();
+  if(ownTrack.length>1)L.polyline(ownTrack.map(f=>[f.own.lat,f.own.lon]),{color:'#145bd2',weight:3}).addTo(overlay);
   if(own)L.circleMarker([own.lat,own.lon],{radius:7,color:"#fff",weight:2,fillColor:"#145bd2",fillOpacity:1}).addTo(overlay).bindTooltip("Own position");
   for(const s of stations){
    const node=document.createElement("span");node.textContent=s.callsign;
@@ -15,8 +16,9 @@
   $("recenter").disabled=!lastOwn&&!lastStation;
  }
  let latest=[null,[],""];
- function update(own,stations,selected){latest=[own,stations,selected];render(...latest)}
- function stop(){enabled=false;if(map)map.remove();map=null;overlay=null;$("geo-map").hidden=true;$("recenter").disabled=true;$("map-toggle").textContent="Enable online map";$("map-note").textContent="Online map off. Relative plot stays available."}
+ function update(own,stations,selected,ownTrack=[]){latest=[own,stations,selected,ownTrack];render(...latest)}
+ function follow(own){if(map&&own&&Math.abs(own.lat)<=85&&$("follow").checked)map.panTo([own.lat,own.lon],{animate:false})}
+ function stop(){$("follow").checked=false;enabled=false;if(map)map.remove();map=null;overlay=null;$("geo-map").hidden=true;$("recenter").disabled=true;$("map-toggle").textContent="Enable online map";$("map-note").textContent="Online map off. Relative plot stays available."}
  $("map-toggle").addEventListener("click",()=>{
   if(enabled){stop();return}
   const center=latest[0]||latest[1].find(s=>s.callsign===latest[2])?.latest;
@@ -32,5 +34,5 @@
   }catch(e){stop();$("map-note").textContent="Map unavailable: "+e.message}
  });
  $("recenter").addEventListener("click",()=>{const c=lastOwn||lastStation?.latest;if(map&&c)map.setView([c.lat,c.lon],map.getZoom())});
- globalThis.ZAprsMap={update,stop};
+ globalThis.ZAprsMap={update,stop,follow};
 })();
