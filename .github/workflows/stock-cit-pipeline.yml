@@ -1,0 +1,26 @@
+name: Stock CI-T archived SGP4 pipeline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/test_stock_cit_pass_pipeline.py'
+      - 'tools/observer_sync.py'
+      - 'tools/stock_cit_pass_plan.py'
+      - 'tools/zsat_services.py'
+      - 'scripts/build_passes.py'
+      - 'scripts/build_satellite_data.py'
+      - 'tests/fixtures/cit-20261208/**'
+      - '.github/workflows/stock-cit-pipeline.yml'
+permissions:
+  contents: read
+jobs:
+  archived-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'skyfield>=1.49,<2'
+      - run: python tools/stock_cit_pass_plan.py --test
+      - run: python tools/test_stock_cit_pass_pipeline.py
