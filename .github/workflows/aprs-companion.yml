@@ -1,0 +1,60 @@
+name: APRS companion navigation
+on:
+  push:
+    paths:
+      - 'docs/companion/aprs*'
+      - '.github/workflows/aprs-companion.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/aprs*'
+      - '.github/workflows/aprs-companion.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/companion/aprs-core.js
+      - run: node --check docs/companion/aprs.js
+      - name: Navigation and data validation
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const A=require('./docs/companion/aprs-core.js');
+          const t=1800000000000, raw=A.demo(t), d=A.validate(raw,t);
+          assert.equal(d.demo,true);
+          assert.equal(d.stations.length,3);
+          assert.equal(d.stations[0].track.length,2);
+          assert.equal(d.own.course_deg,45);
+          assert.equal(A.age(d.stations[1].latest.utc,t),'35s');
+          const origin={lat:0,lon:0}, east={lat:0,lon:1}, north={lat:1,lon:0};
+          assert.ok(Math.abs(A.distanceBearing(origin,east).distance_m-111195.08)<1);
+          assert.equal(A.distanceBearing(origin,east).bearing_deg,90);
+          assert.equal(A.distanceBearing(origin,north).bearing_deg,0);
+          assert.equal(A.distanceBearing(origin,origin).bearing_deg,null);
+          const across=A.distanceBearing({lat:0,lon:179.9},{lat:0,lon:-179.9});
+          assert.ok(Math.abs(across.distance_m-22239)<2);
+          assert.equal(across.bearing_deg,90);
+          const p=A.plot(origin,east,200000,90);
+          assert.ok(Math.abs(p.x-160)<1e-8 && p.y<160 && p.inside);
+          assert.equal(A.plot(origin,east,1000).inside,false);
+          for(const change of [
+            r=>r.positions[0].lat=91,
+            r=>r.positions[0].source='rf',
+            r=>r.positions[0].utc='invalid',
+            r=>r.positions[0].utc=new Date(t+360000).toISOString(),
+            r=>r.positions[0].callsign='<script>',
+            r=>r.positions.push({...r.positions[0],lat:0}),
+            r=>r.own.course_deg=361
+          ]){const r=structuredClone(raw);change(r);assert.throws(()=>A.validate(r,t))}
+          const duplicate=structuredClone(raw);duplicate.positions.push({...duplicate.positions[0]});
+          assert.equal(A.validate(duplicate,t).stations[0].track.length,2);
+          const absent=structuredClone(raw);absent.own=null;assert.equal(A.validate(absent,t).own,null);
+          const nonDemo={schema:'zlink.aprs.positions.v1',demo:false,own:null,positions:[{callsign:'TEST1-1',source:'unknown',lat:0,lon:0,utc:new Date(t).toISOString()}]};
+          assert.equal(A.validate(nonDemo,t).stations[0].latest.source,'unknown');
+          console.log('APRS core geometry and validation PASS; no browser or radio test');
+          JS
