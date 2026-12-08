@@ -1,0 +1,19 @@
+name: Native deployment preflight fixtures
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/native_deploy_preflight.py'
+      - 'tools/flash_preflight.py'
+      - 'tools/recovery_set_30921.py'
+      - '.github/workflows/native-deploy-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/flash_preflight.py --test
+      - run: python3 tools/recovery_set_30921.py --test
+      - run: python3 tools/native_deploy_preflight.py --test
