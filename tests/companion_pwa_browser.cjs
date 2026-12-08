@@ -1,0 +1,68 @@
+"use strict";
+const assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path");
+const {chromium}=require("playwright-core");
+const root=path.resolve("docs/companion");
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".webmanifest":"application/manifest+json",".png":"image/png"};
+const requests=[];
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,"http://localhost");
+ if(req.method!=="GET"){res.writeHead(405).end();return}
+ requests.push(u.pathname+u.search);
+ if(u.pathname==="/zlink-api/api/aprs/tracks"&&u.search==="?hours=0.5"){res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify({tracks:{}}));return}
+ if(u.pathname==="/zlink-api/api/aprs/stations"&&u.search==="?limit=100"){res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify({stations:[{full_callsign:"TEST1-1",latitude:0.01,longitude:0.01,last_heard:new Date().toISOString(),source_type:"APRSIS"}]}));return}
+ if(!u.pathname.startsWith("/companion/")){res.writeHead(404).end();return}
+ const rel=u.pathname.slice("/companion/".length)||"index.html",f=path.resolve(root,rel);
+ if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404).end();return}
+ res.writeHead(200,{"Content-Type":types[path.extname(f)]||"application/octet-stream"});fs.createReadStream(f).pipe(res);
+});
+(async()=>{
+ let browser;
+ try{
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  const base="http://127.0.0.1:"+server.address().port+"/companion/";
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:["--no-sandbox"]});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true,geolocation:{latitude:0,longitude:0,accuracy:8},permissions:["geolocation"]});
+  const page=await ctx.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("console",msg=>{if(msg.type()==="error"&&/content security policy/i.test(msg.text()))errors.push(msg.text())});
+  await ctx.route("https://tile.openstreetmap.org/**",r=>r.fulfill({status:200,contentType:"image/png",body:fs.readFileSync(root+"/icon-192.png")}));
+  await page.goto(base);await page.waitForFunction(()=>document.querySelector(".app-nav")&&getComputedStyle(document.querySelector(".app-nav")).position==="fixed");
+  assert.equal(await page.locator('.app-nav a[aria-current]').innerText().then(s=>s.trim().split("\n").at(-1)),"SAT");
+  const now=new Date(),t0=new Date(now.getTime()-60000).toISOString(),t1=new Date(now.getTime()+60000).toISOString();
+  const sample={schema:"zlink.companion.readiness.v1",radio_io:false,flash_allowed:false,generated_utc:t0,evaluated_utc:now.toISOString(),valid_until_utc:t1,passes:[],offline_replay:null};
+  await page.locator("#file").setInputFiles({name:"report.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(sample))});
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Imported local report"));
+  await page.locator("#theme").click();assert.ok(await page.locator("body").evaluate(e=>e.classList.contains("light")));
+  await page.locator('.app-nav a[data-screen="map"]').click();
+  await page.waitForURL("**/aprs.html#map-screen");
+  assert.ok(await page.locator("body").evaluate(e=>e.classList.contains("light")));
+  await page.locator('.app-nav a[data-screen="settings"]').click();
+  await page.locator("#demo").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#stations tr").length===3);
+  assert.equal(await page.locator("#map-data circle").count(),4);
+  await page.locator('.app-nav a[data-screen="compass"]').click();
+  assert.notEqual(await page.locator("#distance").innerText(),"—");
+  await page.locator("#map-toggle").click();
+  await page.waitForSelector(".leaflet-tile-loaded");
+  await page.locator("#map-toggle").click();
+  await page.locator("#clear").click();
+  await page.locator("#live").click();
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Server snapshot · 1 stations"));
+  await page.locator("#live-stop").click();
+  await page.locator("#gps-watch").click();
+  await page.waitForFunction(()=>document.querySelector("#own-track-note").textContent.startsWith("1 recorded"));
+  await page.locator("#gps-stop").click();
+  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#track-export").click()]);
+  assert.ok(download.suggestedFilename().endsWith(".gpx"));const file=await download.path();assert.ok(fs.readFileSync(file,"utf8").includes('<trkpt lat="0.0000000" lon="0.0000000">'));
+  await page.locator("#track-clear").click();assert.equal(await page.locator("#track-export").isDisabled(),true);
+  await page.locator("#app-install summary").click();await page.locator("#offline-enable").click();
+  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});
+  const keys=await page.evaluate(async()=>{const names=await caches.keys(),out=[];for(const n of names)if(n.startsWith("zlink-uvl-shell:")){const c=await caches.open(n);out.push(...(await c.keys()).map(k=>new URL(k.url).pathname))}return out});
+  assert.ok(keys.includes("/companion/index.html"));assert.ok(keys.includes("/companion/aprs.html"));assert.ok(keys.every(k=>k.startsWith("/companion/")&&!k.includes("zlink-api")));
+  await ctx.setOffline(true);await page.goto(base+"index.html");await page.waitForSelector(".app-nav");assert.ok((await page.title()).includes("Satellite"));
+  await page.goto(base+"aprs.html");await page.waitForSelector("#demo");await page.locator("#demo").click();await page.waitForFunction(()=>document.querySelectorAll("#stations tr").length===3);
+  assert.ok(requests.includes("/zlink-api/api/aprs/stations?limit=100"));assert.deepEqual(errors,[]);
+  console.log("Mobile Chromium smoke PASS: navigation, theme, import, map, mocked server/GPS, GPX and offline shell. No physical device or live server.");
+  await ctx.close();
+ }finally{if(browser)await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
