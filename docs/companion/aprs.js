@@ -42,14 +42,42 @@
   $("needle").setAttribute("visibility",d?.bearing_deg==null?"hidden":"visible");
   if(d?.bearing_deg!=null)$("needle").setAttribute("transform","rotate("+d.bearing_deg+" 110 110)");
   put("station-note",station?station.callsign+" · "+A.age(station.latest.utc,now)+" old · reported "+station.latest.source+(now-A.stamp(station.latest.utc)>900000?" · stale (>15 min)":""):"No station selected.");
+  globalThis.ZAprsMap?.update(own,stations,selected);
   const history=$("history");history.replaceChildren();
   put("track-note",station?station.track.length+" imported positions · newest first":"Select a station to inspect imported positions.");
   if(station)for(const f of station.track.slice().reverse()){const tr=document.createElement("tr");for(const t of [time(f.utc),f.lat.toFixed(5),f.lon.toFixed(5),f.source]){const td=document.createElement("td");td.textContent=t;tr.append(td)}history.append(tr)}
  }
- function load(d){data=d;selected=d?.stations[0]?.callsign??"";const s=$("selected");s.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No station";s.append(empty);for(const st of d?.stations??[]){const o=document.createElement("option");o.value=st.callsign;o.textContent=st.callsign;s.append(o)}s.value=selected;s.disabled=!d?.stations.length;render()}
+ function load(d){globalThis.ZAprsMap?.stop();data=d;selected=d?.stations[0]?.callsign??"";const s=$("selected");s.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No station";s.append(empty);for(const st of d?.stations??[]){const o=document.createElement("option");o.value=st.callsign;o.textContent=st.callsign;s.append(o)}s.value=selected;s.disabled=!d?.stations.length;render()}
  $("demo").addEventListener("click",()=>{generation++;$("file").value="";load(A.validate(A.demo()));put("status","DEMO ONLY — fictional stations and illustrative own position.")});
  $("clear").addEventListener("click",()=>{generation++;$("file").value="";load(null);put("status","Cleared. No data loaded.")});
  $("file").addEventListener("change",async()=>{const token=++generation;load(null);const f=$("file").files[0];if(!f){put("status","No file selected.");return}try{if(f.size>4*1024*1024)throw Error("File exceeds 4 MiB");const parsed=A.validate(JSON.parse(await f.text()));if(token!==generation)return;load(parsed);put("status",(parsed.demo?"DEMO ONLY":"IMPORTED · source not independently verified")+" · "+parsed.stations.length+" stations. No radio control.")}catch(e){if(token!==generation)return;load(null);put("status","Import rejected: "+e.message)}});
+ $("server-import").addEventListener("click",async()=>{
+  const token=++generation;load(null);$("file").value="";
+  try{
+   const st=$("server-stations").files[0],tr=$("server-tracks").files[0];
+   if(!st||st.size>4*1024*1024||(tr&&tr.size>4*1024*1024))throw Error("Select station JSON; each file must be at most 4 MiB");
+   const result=globalThis.ZAprsServer.adapt(JSON.parse(await st.text()),tr?JSON.parse(await tr.text()):{tracks:{}});
+   if(token!==generation)return;load(result.normalized);
+   put("status","Imported ZLINK-V11 snapshot · "+result.normalized.stations.length+" stations · "+result.omitted+" without position omitted. Not live.");
+  }catch(e){if(token!==generation)return;load(null);put("status","Server import rejected: "+e.message)}
+ });
+ $("gps").addEventListener("click",()=>{
+  if(data?.demo){put("gps-note","Clear demo data before using real GPS.");return}
+  if(!navigator.geolocation){put("gps-note","Location is unavailable in this browser.");return}
+  const token=++generation;put("gps-note","Requesting device location…");
+  navigator.geolocation.getCurrentPosition(p=>{
+   if(token!==generation)return;
+   try{
+    const c=p.coords,own={lat:c.latitude,lon:c.longitude,utc:new Date(p.timestamp).toISOString(),source:"companion-gps"};
+    if(Number.isFinite(c.altitude))own.alt_m=c.altitude;
+    if(Number.isFinite(c.speed))own.speed_kmh=c.speed*3.6;
+    if(Number.isFinite(c.heading))own.course_deg=c.heading;
+    const raw={schema:"zlink.aprs.positions.v1",demo:false,own,positions:(data?.stations??[]).flatMap(s=>s.track)};
+    const next=A.validate(raw);globalThis.ZAprsMap?.stop();data=next;render();
+    put("gps-note","Companion position captured once · estimated accuracy "+Math.round(c.accuracy)+" m. Online map disabled until enabled again.");
+   }catch(e){put("gps-note","GPS rejected: "+e.message)}
+  },()=>{if(token===generation)put("gps-note","Location permission denied or fix unavailable.");},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+ });
  $("selected").addEventListener("change",()=>{selected=$("selected").value;render()});
  $("range").addEventListener("change",render);$("orientation").addEventListener("change",render);
  $("theme").addEventListener("click",()=>document.body.classList.toggle("light"));
