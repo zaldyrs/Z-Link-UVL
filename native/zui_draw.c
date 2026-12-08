@@ -1,5 +1,6 @@
 #include "zui_draw.h"
 #include <math.h>
+#include <stdio.h>
 #define PI 3.14159265358979323846
 typedef struct {uint16_t bg,panel,line,fg,muted,cyan,green,amber;} palette;
 static palette colors(const zui_state*s){
@@ -56,4 +57,75 @@ void zui_draw_radar(const zui_canvas*c,const zui_state*s,const zaprs_db*d,int gp
  }
  t(c,8,270,drawn?"STATIONS IN RANGE":"NO STATIONS IN RANGE",p.muted,1);
  t(c,186,302,"DETAIL",p.cyan,1);
+}
+
+static void sat_freq(char*b,size_t n,uint32_t hz){
+ snprintf(b,n,"%lu.%06lu",(unsigned long)(hz/1000000u),(unsigned long)(hz%1000000u));
+}
+static void sat_clock(char*b,size_t n,uint64_t utc){
+ unsigned min=(unsigned)((utc/60)%1440);
+ snprintf(b,n,"%02u:%02uZ",min/60,min%60);
+}
+static void sat_delta(char*b,size_t n,uint64_t delta){
+ if(delta>359999)snprintf(b,n,">99H");
+ else snprintf(b,n,"%02u:%02u:%02u",(unsigned)(delta/3600),(unsigned)((delta/60)%60),(unsigned)(delta%60));
+}
+static void sky(const zui_canvas*c,palette p){
+ for(int ring=22;ring<=66;ring+=22)for(int a=0;a<360;a+=3){
+  double v=a*PI/180;r(c,120+(int)lround(ring*sin(v)),109-(int)lround(ring*cos(v)),1,1,p.line);
+ }
+ r(c,54,109,133,1,p.line);r(c,120,43,1,133,p.line);
+ t(c,117,32,"N",p.muted,1);t(c,195,105,"E",p.muted,1);
+ t(c,117,182,"S",p.muted,1);t(c,39,105,"W",p.muted,1);
+ r(c,118,107,5,5,p.cyan);
+}
+void zui_draw_satellite(const zui_canvas*c,const zui_state*s,const zsat_service_db*d,uint64_t now){
+ if(!ready(c)||!s)return;
+ palette p=colors(s);
+ base(c,p,s->screen==ZUI_SAT_LIST?"SATELLITE PASSES":"SATELLITE PREVIEW");
+ zui_sat_view v;
+ if(!zui_satellite_view(s,d,now,&v)){
+  t(c,8,48,"NO VALID SAT DATA",p.amber,1);
+  t(c,8,68,"SYNC REQUIRED",p.muted,1);return;
+ }
+ char b[40],f[20],time[16];
+ if(s->screen==ZUI_SAT_LIST){
+  uint32_t start=(s->selected/4u)*4u;
+  for(unsigned i=0;i<4&&start+i<d->nav.count;i++){
+   uint32_t idx=start+i;zsat_pass pass;zsat_service service;
+   if(!zsat_nav_pass(&d->nav,idx,now,&pass)||!zsat_service_get(d,idx,now,&service))break;
+   int y=35+(int)i*63;
+   r(c,7,y,226,57,idx==s->selected?p.cyan:p.line);
+   r(c,9,y+2,222,53,p.panel);
+   t(c,15,y+7,service.id,idx==s->selected?p.cyan:p.fg,1);
+   sat_clock(time,sizeof time,pass.start_utc);t(c,177,y+7,time,p.fg,1);
+   sat_freq(f,sizeof f,service.rx_hz);snprintf(b,sizeof b,"%s %s",f,service.mode==1?"FM":"APRS");
+   t(c,15,y+23,b,p.fg,1);
+   snprintf(b,sizeof b,"MAX EL %u DEG",pass.max_el_cdeg/100u);t(c,15,y+40,b,p.muted,1);
+   t(c,177,y+40,now>=pass.end_utc?"ENDED":now>=pass.start_utc?"NOW":"NEXT",now>=pass.end_utc?p.muted:p.green,1);
+  }
+  t(c,186,302,"SELECT",p.cyan,1);return;
+ }
+ t(c,8,32,v.service.id,p.cyan,1);
+ sky(c,p);
+ int active=v.tracking&&now<v.pass.end_utc&&v.position.el_cdeg>=0;
+ if(active){
+  double a=v.position.az_cdeg*PI/18000.0;
+  double radius=66.0*(9000-v.position.el_cdeg)/9000.0;
+  int x=120+(int)lround(radius*sin(a)),y=109-(int)lround(radius*cos(a));
+  r(c,x-3,y-3,7,7,p.green);
+  snprintf(b,sizeof b,"AZ %u EL %d",v.position.az_cdeg/100u,v.position.el_cdeg/100);
+  t(c,8,199,b,p.cyan,1);
+ }else t(c,8,199,now<v.pass.start_utc?"WAITING FOR PASS":"PASS ENDED",p.amber,1);
+ r(c,7,211,226,78,p.panel);
+ t(c,15,218,active?"PREDICTED RX MHZ":"NOMINAL RX MHZ",p.muted,1);
+ sat_freq(f,sizeof f,active?v.position.corrected_rx_hz:v.service.rx_hz);t(c,15,233,f,p.fg,3);
+ if(active)snprintf(b,sizeof b,"DOP %ld HZ",(long)v.position.doppler_hz);
+ else snprintf(b,sizeof b,"%s",now<v.pass.start_utc?"AOS IN":"ENDED");
+ t(c,15,262,b,p.cyan,1);
+ if(active||now<v.pass.start_utc){
+  sat_delta(time,sizeof time,(active?v.pass.end_utc:v.pass.start_utc)-now);t(c,165,262,time,p.fg,1);
+ }
+ t(c,15,277,"PREVIEW ONLY - NO AUTO TUNE",p.amber,1);
+ t(c,168,302,"RX ONLY",p.fg,1);
 }

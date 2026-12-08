@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [panel-storage, board-audio, rf-bus-status, runtime-settings, factory-scan]
+        lane: [panel-storage, board-audio, rf-bus-status, runtime-settings, factory-scan, satellite-ui]
     steps:
       - uses: actions/checkout@v4
       - name: Run independent regression lane
@@ -52,6 +52,10 @@ jobs:
             factory-scan)
               cc "${CFLAGS[@]}" native/{zfactory,zscan,ztyt_stream,zrx,zboard}.c tests/test_zfactory_scan.c -o /tmp/test-factory-scan
               /tmp/test-factory-scan
+              ;;
+            satellite-ui)
+              cc "${CFLAGS[@]}" native/{zfb,zapp,zui,zui_draw,zchannel,zgps,zaprs,zsat_reader,zsat_navigation,zsat_service}.c tests/test_zsat_ui.c -lm -o /tmp/test-sat-ui
+              /tmp/test-sat-ui
               ;;
             *) exit 1 ;;
           esac

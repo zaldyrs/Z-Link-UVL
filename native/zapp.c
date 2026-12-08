@@ -59,6 +59,9 @@ static void freq(char*b,size_t n,uint32_t hz){snprintf(b,n,"%lu.%06lu",(unsigned
 void zapp_draw(const zapp*a,const zui_canvas*c){
  if(!a||!c||!c->text||!c->rect)return;
  if(a->ui.screen==ZUI_MENU){zui_draw_menu(c,&a->ui);return;}
+ if(a->ui.screen==ZUI_SAT_LIST||a->ui.screen==ZUI_SAT_TRACK){
+  zui_draw_satellite(c,&a->ui,a->clock_valid?&a->satellite:0,a->now);return;
+ }
  if(a->ui.screen==ZUI_RADAR){
   zui_draw_radar(c,&a->ui,&a->stations,a->clock_valid&&zgps_fresh(&a->gps,a->now,10),a->gps.lat_e6,a->gps.lon_e6,a->radar_range_km,a->now);return;
  }
@@ -86,15 +89,6 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
   }else if(matches&&a->rx.state==ZAPP_RX_UNSUPPORTED)label(c,8,270,"RX UNSUPPORTED",fg,1);
   else if(matches&&a->rx.state==ZAPP_RX_WAIT)label(c,8,270,"RX WAIT - MUTED",fg,1);
   else label(c,8,270,"NO RX STATUS",fg,1);
- }else if(a->ui.screen==ZUI_SAT_LIST||a->ui.screen==ZUI_SAT_TRACK){
-  zui_sat_view v;
-  if(!a->clock_valid||!zui_satellite_view(&a->ui,&a->satellite,a->now,&v)){label(c,8,48,"NO VALID SAT DATA",fg,1);return;}
-  label(c,8,48,v.service.id,accent,2);
-  label(c,8,78,v.service.mode==1?"FM":"APRS",fg,1);
-  freq(b,sizeof(b),v.tracking?v.position.corrected_rx_hz:v.service.rx_hz);label(c,8,108,b,fg,3);
-  label(c,8,136,"RX MHz",fg,1);
-  if(v.tracking){snprintf(b,sizeof(b),"AZ %u EL %d",v.position.az_cdeg/100,v.position.el_cdeg/100);label(c,8,165,b,accent,1);}
-  else label(c,8,165,"NOT TRACKING",fg,1);
  }else if(a->ui.screen==ZUI_GPS){
   if(!a->clock_valid||!zgps_fresh(&a->gps,a->now,10)){label(c,8,48,"NO GPS FIX",fg,2);return;}
   snprintf(b,sizeof(b),"SATS %u",a->gps.satellites);label(c,8,48,b,accent,2);

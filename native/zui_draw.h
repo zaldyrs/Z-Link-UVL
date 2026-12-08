@@ -12,4 +12,5 @@ typedef struct {
 } zui_canvas;
 void zui_draw_menu(const zui_canvas*c,const zui_state*s);
 void zui_draw_radar(const zui_canvas*c,const zui_state*s,const zaprs_db*d,int gps_valid,int32_t lat,int32_t lon,double radius_km,uint64_t now);
+void zui_draw_satellite(const zui_canvas*c,const zui_state*s,const zsat_service_db*d,uint64_t now);
 #endif
