@@ -1,0 +1,31 @@
+name: Companion browser smoke
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - 'tests/companion_pwa_browser.cjs'
+      - '.github/workflows/companion-browser.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - 'tests/companion_pwa_browser.cjs'
+      - '.github/workflows/companion-browser.yml'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser-test dependency only
+        run: npm install --prefix "$RUNNER_TEMP/zlink-browser" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.51.1
+      - name: Chromium mobile viewport smoke test
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/zlink-browser/node_modules"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_PATH"
+          node tests/companion_pwa_browser.cjs
