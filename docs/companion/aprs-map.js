@@ -1,0 +1,36 @@
+"use strict";
+(() => {
+ const $=id=>document.getElementById(id);
+ let map=null,overlay=null,lastOwn=null,lastStation=null,enabled=false;
+ function render(own,stations,selected){
+  lastOwn=own;lastStation=stations.find(s=>s.callsign===selected);
+  if(!map)return;
+  overlay.clearLayers();
+  if(own)L.circleMarker([own.lat,own.lon],{radius:7,color:"#fff",weight:2,fillColor:"#145bd2",fillOpacity:1}).addTo(overlay).bindTooltip("Own position");
+  for(const s of stations){
+   const node=document.createElement("span");node.textContent=s.callsign;
+   L.circleMarker([s.latest.lat,s.latest.lon],{radius:s===lastStation?8:5,color:"#fff",weight:1,fillColor:s===lastStation?"#a34012":"#226e46",fillOpacity:1}).addTo(overlay).bindTooltip(node);
+  }
+  if(lastStation&&lastStation.track.length>1)L.polyline(lastStation.track.map(f=>[f.lat,f.lon]),{color:"#166d91",weight:3,dashArray:"4 3"}).addTo(overlay);
+  $("recenter").disabled=!lastOwn&&!lastStation;
+ }
+ let latest=[null,[],""];
+ function update(own,stations,selected){latest=[own,stations,selected];render(...latest)}
+ function stop(){enabled=false;if(map)map.remove();map=null;overlay=null;$("geo-map").hidden=true;$("recenter").disabled=true;$("map-toggle").textContent="Enable online map";$("map-note").textContent="Online map off. Relative plot stays available."}
+ $("map-toggle").addEventListener("click",()=>{
+  if(enabled){stop();return}
+  const center=latest[0]||latest[1].find(s=>s.callsign===latest[2])?.latest;
+  if(!center){$("map-note").textContent="Import a position or use companion GPS first.";return}
+  if(Math.abs(center.lat)>85){$("map-note").textContent="Map unavailable near poles; use relative plot.";return}
+  try{
+   $("geo-map").hidden=false;map=L.map("geo-map",{maxZoom:19,worldCopyJump:true}).setView([center.lat,center.lon],13);
+   overlay=L.layerGroup().addTo(map);
+   const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',updateWhenIdle:true,keepBuffer:1});
+   tiles.on("tileerror",()=>{$("map-note").textContent="Some map tiles unavailable. Relative plot remains usable."});
+   tiles.addTo(map);enabled=true;$("map-toggle").textContent="Disable online map";$("map-note").textContent="Online OSM street map · North up · not a terrain or offline map.";
+   render(...latest);map.invalidateSize();
+  }catch(e){stop();$("map-note").textContent="Map unavailable: "+e.message}
+ });
+ $("recenter").addEventListener("click",()=>{const c=lastOwn||lastStation?.latest;if(map&&c)map.setView([c.lat,c.lon],map.getZoom())});
+ globalThis.ZAprsMap={update,stop};
+})();
