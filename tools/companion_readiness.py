@@ -1,4 +1,4 @@
-"""V0.2.52: offline readiness report for the stock TYT satellite companion.
+"""V0.2.53: offline readiness report for the stock TYT satellite companion.
 
 No serial access, network, radio commands, firmware or station data upload.
 Reuses the existing package validator, pass planner and supervised replay.
@@ -63,7 +63,7 @@ def readiness(data, now):
     simulated = None
     if candidate:
         simulated = replay(data, candidate["mode_id"], candidate["aos_utc"], now)
-        simulated.pop("snapshots", None)
+        # Preserve sparse replay snapshots for the offline dashboard.
     return {"schema": "zlink.companion.readiness.v1",
             "target": "TYT UVL-15W HW2.05.00 / stock3.09.21",
             "generated_utc": iso(generated), "valid_until_utc": iso(expires),
@@ -85,6 +85,8 @@ class Tests(unittest.TestCase):
         self.assertTrue(out["next_rx_profile"]["aos_wib"].endswith("+07:00"))
         self.assertEqual(out["offline_replay"]["status"], "complete")
         self.assertTrue(out["offline_replay"]["simulation"])
+        self.assertGreater(len(out["offline_replay"]["snapshots"]), 0)
+        self.assertTrue(all(x["readback_kind"] == "simulated" for x in out["offline_replay"]["snapshots"]))
         self.assertFalse(out["radio_io"])
         self.assertFalse(out["flash_allowed"])
         self.assertFalse(out["live_tracking_verified"])
