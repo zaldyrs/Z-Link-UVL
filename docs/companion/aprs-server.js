@@ -15,7 +15,7 @@ function adapt(stations,tracks={tracks:{}},own=null,now=Date.now()){
   if(!s||typeof s.full_callsign!=="string"||!/^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$/.test(s.full_callsign)||seen.has(s.full_callsign))throw Error("Invalid/duplicate server callsign");
   seen.add(s.full_callsign);
   if(s.latitude==null||s.longitude==null){omitted++;continue}
-  const latest={callsign:s.full_callsign,lat:s.latitude,lon:s.longitude,utc:utc(s.last_heard),source:s.source_type==="APRS_IS"?"internet":"unknown"};
+  const latest={callsign:s.full_callsign,lat:s.latitude,lon:s.longitude,utc:utc(s.last_heard),source:s.source_type==="APRSIS"?"internet":"unknown"};
   for(const [from,to] of [["altitude_m","alt_m"],["speed_kph","speed_kmh"],["course_deg","course_deg"]])if(s[from]!=null)latest[to]=s[from];
   const list=Object.prototype.hasOwnProperty.call(tracks.tracks,s.full_callsign)?tracks.tracks[s.full_callsign]:[];
   if(!Array.isArray(list)||list.length>10000)throw Error("Invalid history");
