@@ -56,7 +56,7 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror -Inative native/zaprs.c tests/test_zaprs.c -lm -o /tmp/test_zaprs
           /tmp/test_zaprs
-          cc -std=c99 -Wall -Wextra -Werror -Inative native/zaprs.c native/zui_draw.c tests/test_zui_draw.c -lm -o /tmp/test_zui_draw
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/zaprs.c native/zui_draw.c native/zui.c native/zsat_reader.c native/zsat_navigation.c native/zsat_service.c tests/test_zui_draw.c -lm -o /tmp/test_zui_draw
           /tmp/test_zui_draw
       - name: Test GPS and channel state
         run: |
