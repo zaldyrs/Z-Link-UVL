@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const A=globalThis.ZAprs,$=id=>document.getElementById(id),put=(id,v)=>{$(id).textContent=v},NS="http://www.w3.org/2000/svg";
- let data=null,selected="",generation=0,ownTrack=[],newSegment=true,waypoints=[],targetName="";
+ let capture=null,data=null,selected="",generation=0,ownTrack=[],newSegment=true,waypoints=[],targetName="";
  const el=(name,attrs={},text)=>{const n=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n};
  const distance=x=>x==null?"—":x<1000?Math.round(x)+" m":(x/1000).toFixed(2)+" km";
  const bearing=x=>x==null?"—":String(Math.round(x)%360).padStart(3,"0")+"°";
@@ -36,7 +36,15 @@
   put("waypoint-distance",distance(d?.distance_m));put("waypoint-bearing","True bearing "+bearing(d?.bearing_deg));
   return target;
  }
+ function renderCapture(){
+  $("capture-screen").hidden=!capture;
+  if(!capture)return;
+  const c=capture;
+  put("capture-note",(c.end==="duration_complete"?"Observation complete":c.end==="disconnected"?"Observation interrupted":"Capture limit reached")+(c.notifications===0?" · No notifications received":c.positions===0?" · No supported positions decoded":" · Imported decoded positions")+". Not live.");
+  for(const [id,value] of [["rx-duration",c.seconds.toFixed(1)+" s"],["rx-chunks",c.notifications],["rx-bytes",c.bytes],["rx-frames",c.frames],["rx-positions",c.positions],["rx-unsupported",c.unsupported],["rx-invalid",c.invalid],["rx-dropped",c.duplicates+c.dropped]])put(id,String(value));
+ }
  function render(){
+  renderCapture();
   const now=Date.now(),own=data?.own,stations=data?.stations??[],station=stations.find(s=>s.callsign===selected);
   const range=Number($("range").value),courseUp=$("orientation").value==="course"&&own?.course_deg!=null,heading=courseUp?own.course_deg:0;
   $("orientation").disabled=!own||own.course_deg==null;
@@ -85,6 +93,7 @@
  }
  function load(d,preserve=false){if(!preserve)globalThis.ZAprsMap?.stop();data=d;selected=preserve&&d?.stations.some(s=>s.callsign===selected)?selected:d?.stations[0]?.callsign??"";const s=$("selected");s.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No station";s.append(empty);for(const st of d?.stations??[]){const o=document.createElement("option");o.value=st.callsign;o.textContent=st.callsign;s.append(o)}s.value=selected;s.disabled=!d?.stations.length;render()}
  const live=globalThis.ZAprsLive.controller({onData:({stations,tracks})=>{
+  capture=null;
   const result=globalThis.ZAprsServer.adapt(stations,tracks,data?.demo?null:data?.own??null);
   load(result.normalized,true);
   put("status","Server snapshot · "+result.normalized.stations.length+" stations · "+result.omitted+" without coordinates omitted. Reported sources only.");
@@ -95,7 +104,7 @@
   const updated=globalThis.ZAprsGps.append(ownTrack,f,Date.now(),newSegment);
   if(updated.at(-1)?.own.utc===f.own.utc)newSegment=false;ownTrack=updated;render();globalThis.ZAprsMap?.follow(f.own);
  },onStatus:(msg,active)=>{put("gps-note",msg);$("gps-watch").disabled=active;$("gps-stop").disabled=!active;$("gps").disabled=active}});
- function resetSources(){live.stop();watch.stop();ownTrack=[];newSegment=true;}
+ function resetSources(){capture=null;live.stop();watch.stop();ownTrack=[];newSegment=true;}
  $("live").addEventListener("click",()=>{
   if(data?.demo){put("live-note","Clear demo before live server access.");return}
   if(document.hidden){put("live-note","Keep this page visible.");return}
@@ -113,7 +122,7 @@
  window.addEventListener("pagehide",()=>{generation++;live.stop();watch.stop()});
  $("demo").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(A.validate(A.demo()));put("status","DEMO ONLY — fictional stations and illustrative own position.")});
  $("clear").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(null);put("status","Cleared. No data loaded.")});
- $("file").addEventListener("change",async()=>{resetSources();const token=++generation;load(null);const f=$("file").files[0];if(!f){put("status","No file selected.");return}try{if(f.size>4*1024*1024)throw Error("File exceeds 4 MiB");const parsed=A.validate(JSON.parse(await f.text()));if(token!==generation)return;load(parsed);put("status",(parsed.demo?"DEMO ONLY":"IMPORTED · source not independently verified")+" · "+parsed.stations.length+" stations. No radio control.")}catch(e){if(token!==generation)return;load(null);put("status","Import rejected: "+e.message)}});
+ $("file").addEventListener("change",async()=>{resetSources();const token=++generation;load(null);const f=$("file").files[0];if(!f){put("status","No file selected.");return}try{if(f.size>4*1024*1024)throw Error("File exceeds 4 MiB");const raw=JSON.parse(await f.text()),parsed=A.validate(raw),observed=globalThis.ZAprsCapture.validate(raw);if(token!==generation)return;capture=observed;load(parsed);put("status",(observed?"IMPORTED BLE CAPTURE · not live":parsed.demo?"DEMO ONLY":"IMPORTED · source not independently verified")+" · "+parsed.stations.length+" stations. No radio control.")}catch(e){if(token!==generation)return;load(null);put("status","Import rejected: "+e.message)}});
  $("server-import").addEventListener("click",async()=>{
   resetSources();const token=++generation;load(null);$("file").value="";
   try{

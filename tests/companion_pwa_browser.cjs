@@ -104,7 +104,14 @@ const server=http.createServer((req,res)=>{
   assert.ok((await page.locator(".leaflet-control-attribution").innerText()).includes("Test fixture"));
   assert.deepEqual(network,[]);
   await page.locator("#offline-clear").click();assert.equal(await page.locator("#geo-map").isHidden(),true);
-  await page.locator("#demo").click();await until(async()=>await page.locator("#stations tr").count()===3,"demo stations");
+  const captureFixture={schema:"zlink.aprs.positions.v1",demo:false,own:null,positions:[{callsign:"TEST1-2",lat:0.01,lon:0,utc:new Date().toISOString(),source:"unknown"}],ble_observation:{schema:"zlink.ble.kiss_observation.v1",diagnostic_version:"0.2.67",service_uuid:"00000001-ba2a-46c9-ae49-01b0961f68bb",notify_uuid:"00000003-ba2a-46c9-ae49-01b0961f68bb",simulation:false,protocol_verified:false,subscription_completed:true,application_writes:0,tx_control:false,flash_allowed:false,connected_at_observation_end:true,unfinished_frame:false,end_reason:"duration_complete",seconds_requested:120,observed_seconds:120,notification_chunks:2,received_bytes:40,kiss_frames:1,data_frame_candidates:1,other_frames:0,invalid_frames:0,position_candidates:1,unsupported_position_frames:0,invalid_ax25_frames:0,duplicate_timestamp_positions:0,dropped_positions:0}};
+  await page.locator("#file").setInputFiles({name:"synthetic-test-capture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(captureFixture))});
+  await until(async()=>(await page.locator("#status").innerText()).includes("IMPORTED BLE CAPTURE"),"capture import");
+  assert.equal(await page.locator("#rx-positions").innerText(),"1");assert.equal(await page.locator("#rx-chunks").innerText(),"2");
+  assert.ok((await page.locator("#stations").innerText()).includes("TEST1-2"));assert.equal(await page.locator("#distance").innerText(),"—");
+  await page.locator("#gps-watch").click();await until(async()=>(await page.locator("#distance").innerText())==="1.11 km","capture distance");
+  await page.locator("#gps-stop").click();assert.equal(await page.locator("#bearing").innerText(),"Bearing 000°");
+  await page.locator("#demo").click();await until(async()=>await page.locator("#stations tr").count()===3,"demo stations");assert.equal(await page.locator("#capture-screen").isHidden(),true);
   await page.locator('.app-nav a[data-screen="radio"]').click();await page.waitForURL("**/radio.html");
   const nowRadio=new Date().toISOString(),radio={schema:"zlink.radio.readback.v1",target:"TYT UVL-15W",source:"simulation",simulation:true,radio_io:false,flash_allowed:false,tx_control:false,started_utc:nowRadio,finished_utc:nowRadio,nominal_interval_s:1,samples:[{sample:1,frequency_hz:433525000,response_ms:0,utc:nowRadio}],summary:{requested:1,received:1,complete:true,retry_sent:false,error:null,frequency_changes:0}};
   await page.locator("#radio-file").setInputFiles({name:"radio.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(radio))});

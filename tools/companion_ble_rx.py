@@ -119,7 +119,7 @@ async def receive(address, seconds, *, confirmed=False, factory=None, collector=
                 await asyncio.wait_for(client.stop_notify(rx), timeout=10)
     return {"schema":"zlink.ble.kiss_observation.v1","service_uuid":SERVICE,
             "notify_uuid":NOTIFY,"seconds_requested":seconds,
-            "diagnostic_version":"0.2.66","subscription_completed":True,
+            "diagnostic_version":"0.2.67","subscription_completed":True,
             "observed_seconds":elapsed,"connected_at_observation_end":connected_at_end,
             "notification_chunks":chunks,"received_bytes":total,"end_reason":reason,
             "application_writes":0,"tx_control":False,"flash_allowed":False,
@@ -242,7 +242,9 @@ def main():
                     report["invalid_ax25_frames"]=collector.invalid
                     report["duplicate_timestamp_positions"]=collector.duplicates
                     report["dropped_positions"]=collector.dropped
-                    json.dump(collector.export(),pf,indent=2,allow_nan=False)
+                    snapshot=collector.export()
+                    snapshot["ble_observation"]=report
+                    json.dump(snapshot,pf,indent=2,allow_nan=False)
                     pf.write("\n")
                 json.dump(report,f,indent=2,allow_nan=False)
                 f.write("\n")
