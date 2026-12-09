@@ -11,7 +11,7 @@
   if(Number.isFinite(c.heading)&&c.heading>=0&&c.heading<=360&&c.speed>=0.5)own.course_deg=c.heading;
   return {own:A.validate({schema:"zlink.aprs.positions.v1",demo:false,own,positions:[]},now).own,accuracy_m:c.accuracy};
  }
- function append(points,f,now=Date.now()){
+ function append(points,f,now=Date.now(),breakBefore=false){
   const t=A.stamp(f.own.utc);
   const kept=points.filter(p=>A.stamp(p.own.utc)>=now-MAX_AGE).slice(-MAX_POINTS);
   const last=kept.at(-1);
@@ -19,19 +19,20 @@
    const elapsed=t-A.stamp(last.own.utc);
    if(elapsed<=0)return kept;
    const meters=A.distanceBearing(last.own,f.own).distance_m;
-   if(elapsed<5000||(meters<Math.max(10,last.accuracy_m,f.accuracy_m)&&elapsed<60000))return kept;
+   if(!breakBefore&&(elapsed<5000||(meters<Math.max(10,last.accuracy_m,f.accuracy_m)&&elapsed<60000)))return kept;
   }
-  return [...kept,f].slice(-MAX_POINTS);
+  return [...kept,{...f,break_before:breakBefore||!!(last&&(t-A.stamp(last.own.utc)>120000))}].slice(-MAX_POINTS);
  }
  function gpx(points){
   if(!Array.isArray(points)||!points.length||points.length>MAX_POINTS)throw Error("No valid recorded GPS track");
   let last=-Infinity;
-  const rows=points.map(f=>{
+  const rows=points.map((f,i)=>{
    const p=f.own,t=A.stamp(p.utc);
    if(t<=last||!Number.isFinite(p.lat)||p.lat< -90||p.lat>90||!Number.isFinite(p.lon)||p.lon< -180||p.lon>180)throw Error("Invalid track point");
+   const split=i>0&&(f.break_before||t-last>120000);
    last=t;
    const ele=Number.isFinite(p.alt_m)?"<ele>"+p.alt_m+"</ele>":"";
-   return '<trkpt lat="'+p.lat.toFixed(7)+'" lon="'+p.lon.toFixed(7)+'">'+ele+'<time>'+new Date(t).toISOString()+'</time></trkpt>';
+   return (split?'</trkseg><trkseg>':'')+'<trkpt lat="'+p.lat.toFixed(7)+'" lon="'+p.lon.toFixed(7)+'">'+ele+'<time>'+new Date(t).toISOString()+'</time></trkpt>';
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Z-Link UVL Navigator" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Z-Link GPS track</name><trkseg>'+rows.join("")+'</trkseg></trk></gpx>\n';
  }

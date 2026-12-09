@@ -1,12 +1,31 @@
 "use strict";
 (() => {
  const A=globalThis.ZAprs,$=id=>document.getElementById(id),put=(id,v)=>{$(id).textContent=v},NS="http://www.w3.org/2000/svg";
- let data=null,selected="",generation=0,ownTrack=[];
+ let data=null,selected="",generation=0,ownTrack=[],newSegment=true;
  const el=(name,attrs={},text)=>{const n=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n};
  const distance=x=>x==null?"—":x<1000?Math.round(x)+" m":(x/1000).toFixed(2)+" km";
  const bearing=x=>x==null?"—":String(Math.round(x)%360).padStart(3,"0")+"°";
  const time=s=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"medium"}).format(A.stamp(s));
  const fmt=(v,u)=>v==null?"—":Math.round(v)+" "+u;
+ const duration=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(v=>String(v).padStart(2,"0")).join(":");
+ function renderTrip(){
+  const t=globalThis.ZTrip.summarize(ownTrack);
+  const values=t?[distance(t.distance_m),duration(t.elapsed_s),duration(t.moving_s),t.average_kmh==null?"—":t.average_kmh.toFixed(1)+" km/h",t.moving_average_kmh==null?"—":t.moving_average_kmh.toFixed(1)+" km/h",t.max_speed_kmh==null?"—":t.max_speed_kmh.toFixed(1)+" km/h"]:Array(6).fill("—");
+  ["trip-distance","trip-elapsed","trip-moving","trip-avg","trip-moving-avg","trip-max"].forEach((id,i)=>put(id,values[i]));
+  put("trip-note",t?t.count+" retained fixes · observed "+duration(t.observed_s)+" · "+t.gaps+" excluded gaps":"Start GPS tracking to calculate trip metrics from retained fixes.");
+  put("trip-alt",t?.min_alt_m!=null?"Min "+Math.round(t.min_alt_m)+" m · Max "+Math.round(t.max_alt_m)+" m · GPS estimates":"No GPS altitude data.");
+  const plot=$("trip-plot");plot.replaceChildren();if(!t?.profile.length)return;
+  const min=t.min_alt_m,max=t.max_alt_m,span=Math.max(1,max-min),total=Math.max(1,t.elapsed_s);
+  plot.append(el("path",{d:"M36 10V110H310",stroke:"currentColor",opacity:.4,fill:"none"}));
+  plot.append(el("text",{x:32,y:16,"text-anchor":"end","font-size":10,fill:"currentColor"},Math.round(max)+"m"));
+  plot.append(el("text",{x:32,y:110,"text-anchor":"end","font-size":10,fill:"currentColor"},Math.round(min)+"m"));
+  plot.append(el("text",{x:36,y:126,"font-size":10,fill:"currentColor"},"0"));
+  plot.append(el("text",{x:310,y:126,"text-anchor":"end","font-size":10,fill:"currentColor"},duration(t.elapsed_s)));
+  let prev=null;for(const p of t.profile){const x=36+p.seconds/total*274,y=max===min?60:110-(p.meters-min)/span*100;
+   if(prev&&prev.part===p.part)plot.append(el("line",{x1:prev.x,y1:prev.y,x2:x,y2:y,stroke:"var(--accent)","stroke-width":2}));
+   plot.append(el("circle",{cx:x,cy:y,r:2,fill:"var(--accent)"}));prev={x,y,part:p.part};
+  }
+ }
  function render(){
   const now=Date.now(),own=data?.own,stations=data?.stations??[],station=stations.find(s=>s.callsign===selected);
   const range=Number($("range").value),courseUp=$("orientation").value==="course"&&own?.course_deg!=null,heading=courseUp?own.course_deg:0;
@@ -43,6 +62,7 @@
   if(d?.bearing_deg!=null)$("needle").setAttribute("transform","rotate("+d.bearing_deg+" 110 110)");
   put("station-note",station?station.callsign+" · "+A.age(station.latest.utc,now)+" old · reported "+station.latest.source+(now-A.stamp(station.latest.utc)>900000?" · stale (>15 min)":""):"No station selected.");
   globalThis.ZAprsMap?.update(own,stations,selected,ownTrack);
+  renderTrip();
   $("track-export").disabled=!ownTrack.length;
   const ownHistory=$("own-history");ownHistory.replaceChildren();
   put("own-track-note",ownTrack.length+" recorded fixes · memory only · newest 100 shown");
@@ -60,9 +80,10 @@
  const watch=globalThis.ZAprsGps.controller({geo:navigator.geolocation,onFix:f=>{
   if(data?.demo)throw Error("Clear demo before GPS");
   data={demo:false,stations:data?.stations??[],own:f.own};
-  ownTrack=globalThis.ZAprsGps.append(ownTrack,f);render();globalThis.ZAprsMap?.follow(f.own);
+  const updated=globalThis.ZAprsGps.append(ownTrack,f,Date.now(),newSegment);
+  if(updated.at(-1)?.own.utc===f.own.utc)newSegment=false;ownTrack=updated;render();globalThis.ZAprsMap?.follow(f.own);
  },onStatus:(msg,active)=>{put("gps-note",msg);$("gps-watch").disabled=active;$("gps-stop").disabled=!active;$("gps").disabled=active}});
- function resetSources(){live.stop();watch.stop();ownTrack=[];}
+ function resetSources(){live.stop();watch.stop();ownTrack=[];newSegment=true;}
  $("live").addEventListener("click",()=>{
   if(data?.demo){put("live-note","Clear demo before live server access.");return}
   if(document.hidden){put("live-note","Keep this page visible.");return}
@@ -71,10 +92,10 @@
  $("live-stop").addEventListener("click",()=>live.stop());
  $("gps-watch").addEventListener("click",()=>{
   if(data?.demo||document.hidden){put("gps-note","Clear demo and keep the page visible.");return}
-  generation++;globalThis.ZAprsMap?.stop();watch.start();
+  generation++;newSegment=true;globalThis.ZAprsMap?.stop();watch.start();
  });
  $("gps-stop").addEventListener("click",()=>watch.stop());
- $("track-clear").addEventListener("click",()=>{ownTrack=[];render()});
+ $("track-clear").addEventListener("click",()=>{ownTrack=[];newSegment=true;render()});
  $("track-export").addEventListener("click",()=>{if(!ownTrack.length)return;const xml=globalThis.ZAprsGps.gpx(ownTrack);const u=URL.createObjectURL(new Blob([xml],{type:"application/gpx+xml"}));const a=document.createElement("a");a.href=u;a.download="zlink-gps-track-"+new Date().toISOString().replace(/[:.]/g,"-")+".gpx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){generation++;if(live.isActive())live.stop("Live feed paused: page hidden. Restart manually.");if(watch.isActive())watch.stop("GPS stopped: page hidden. Restart manually.")}});
  window.addEventListener("pagehide",()=>{generation++;live.stop();watch.stop()});

@@ -6,7 +6,7 @@
   lastOwn=own;lastStation=stations.find(s=>s.callsign===selected);
   if(!map)return;
   overlay.clearLayers();
-  if(ownTrack.length>1)L.polyline(ownTrack.map(f=>[f.own.lat,f.own.lon]),{color:'#145bd2',weight:3}).addTo(overlay);
+  const segments=[];for(const f of ownTrack){if(!segments.length||f.break_before)segments.push([]);segments.at(-1).push([f.own.lat,f.own.lon])}for(const line of segments)if(line.length>1)L.polyline(line,{color:"#145bd2",weight:3}).addTo(overlay);
   if(own)L.circleMarker([own.lat,own.lon],{radius:7,color:"#fff",weight:2,fillColor:"#145bd2",fillOpacity:1}).addTo(overlay).bindTooltip("Own position");
   for(const s of stations){
    const node=document.createElement("span");node.textContent=s.callsign;

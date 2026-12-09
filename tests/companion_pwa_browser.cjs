@@ -53,9 +53,11 @@ const server=http.createServer((req,res)=>{
   await page.locator("#gps-watch").click();
   await until(async()=> (await page.locator("#own-track-note").innerText()).startsWith("1 recorded"),"GPS fix");
   await page.locator("#gps-stop").click();
+  assert.equal(await page.locator("#trip-distance").innerText(),"0 m");
+  assert.ok((await page.locator("#trip-note").innerText()).includes("1 retained fixes"));
   const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#track-export").click()]);
   assert.ok(download.suggestedFilename().endsWith(".gpx"));const file=await download.path();assert.ok(fs.readFileSync(file,"utf8").includes('<trkpt lat="0.0000000" lon="0.0000000">'));
-  await page.locator("#track-clear").click();assert.equal(await page.locator("#track-export").isDisabled(),true);
+  await page.locator("#track-clear").click();assert.equal(await page.locator("#track-export").isDisabled(),true);assert.equal(await page.locator("#trip-distance").innerText(),"—");
   await page.locator("#app-install summary").click();await page.locator("#offline-enable").click();
   await until(()=>page.evaluate(()=>navigator.serviceWorker.controller!==null),"service worker control",30000);
   const keys=await page.evaluate(async()=>{const names=await caches.keys(),out=[];for(const n of names)if(n.startsWith("zlink-uvl-shell:")){const c=await caches.open(n);out.push(...(await c.keys()).map(k=>new URL(k.url).pathname))}return out});
