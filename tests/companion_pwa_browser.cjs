@@ -4,6 +4,14 @@ const {chromium}=require("playwright-core");
 const root=path.resolve("docs/companion");
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".webmanifest":"application/manifest+json",".png":"image/png"};
 const requests=[];
+function testTile(){
+ const zlib=require("node:zlib");
+ function crc(buf){let v=0xffffffff;for(const b of buf){v^=b;for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0)}return (v^0xffffffff)>>>0}
+ function chunk(type,data){const p=Buffer.concat([Buffer.from(type),data]),head=Buffer.alloc(4),tail=Buffer.alloc(4);head.writeUInt32BE(data.length);tail.writeUInt32BE(crc(p));return Buffer.concat([head,p,tail])}
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(256,0);ihdr.writeUInt32BE(256,4);ihdr[8]=8;ihdr[9]=2;
+ const raw=Buffer.alloc(256*(1+256*3));for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=y*769+1+x*3;raw[i]=220;raw[i+1]=236;raw[i+2]=200}
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",ihdr),chunk("IDAT",zlib.deflateSync(raw)),chunk("IEND",Buffer.alloc(0))]).toString("base64");
+}
 async function until(check,label,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await check())return;await new Promise(r=>setTimeout(r,100))}throw Error("Timed out: "+label)}
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
@@ -65,6 +73,8 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator("#waypoint-bearing").innerText(),"True bearing 000°");
   assert.equal(await page.locator("#waypoint-distance").innerText(),"1.11 km");
   const [wpDownload]=await Promise.all([page.waitForEvent("download"),page.locator("#waypoint-export").click()]);assert.ok(fs.readFileSync(await wpDownload.path(),"utf8").includes("Test &amp; point"));
+  await page.getByText("Local navigation storage",{exact:true}).click();
+  await page.locator("#nav-save").click();assert.ok((await page.locator("#nav-storage-note").innerText()).includes("Saved 1 waypoints and 1 GPS fixes"));
   await page.locator("#waypoint-delete").click();assert.equal(await page.locator("#waypoint-distance").innerText(),"—");
   assert.ok((await page.locator("#trip-note").innerText()).includes("1 retained fixes"));
   const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#track-export").click()]);
@@ -75,7 +85,26 @@ const server=http.createServer((req,res)=>{
   const keys=await page.evaluate(async()=>{const names=await caches.keys(),out=[];for(const n of names)if(n.startsWith("zlink-uvl-shell:")){const c=await caches.open(n);out.push(...(await c.keys()).map(k=>new URL(k.url).pathname))}return out});
   assert.ok(keys.includes("/companion/index.html"));assert.ok(keys.includes("/companion/aprs.html"));assert.ok(keys.every(k=>k.startsWith("/companion/")&&!k.includes("zlink-api")));
   await ctx.setOffline(true);await page.goto(base+"index.html");await page.waitForSelector(".app-nav");assert.ok((await page.title()).includes("Satellite"));
-  await page.goto(base+"aprs.html");await page.waitForSelector("#demo");await page.locator("#demo").click();await until(async()=>await page.locator("#stations tr").count()===3,"demo stations");
+  await page.goto(base+"aprs.html");await page.waitForSelector("#demo");
+  assert.equal(await page.locator("#track-export").isDisabled(),true);
+  await page.getByText("Local navigation storage",{exact:true}).click();
+  await page.locator("#nav-restore").click();
+  assert.ok((await page.locator("#nav-storage-note").innerText()).includes("Restored 1 waypoints and 1 historical fixes"));
+  assert.equal(await page.locator("#own-note").innerText(),"Own position unavailable; distance and plot disabled.");
+  await page.locator("#nav-delete").click();assert.ok((await page.locator("#nav-storage-note").innerText()).includes("Saved snapshot removed"));
+  const pack={schema:"zlink.raster.xyz.v1",name:"Synthetic test map",attribution:"Test fixture",license:"Test only",center:[0,0],tiles:[{z:0,x:0,y:0,png:testTile()}]};
+  const network=[];page.on("request",r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
+  await page.getByText("Offline map package",{exact:true}).click();
+  await page.locator("#offline-pack").setInputFiles({name:"test-map.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(pack))});
+  await page.locator("#offline-rights").check();await page.locator("#offline-load").click();
+  await until(async()=>(await page.locator("#offline-note").innerText()).includes("1 imported tiles"),"offline pack import");
+  await page.locator("#map-toggle").click();
+  await page.waitForSelector('img.leaflet-tile-loaded[src^="data:image/png"]');
+  assert.ok((await page.locator("#map-note").innerText()).includes("local tiles only"));
+  assert.ok((await page.locator(".leaflet-control-attribution").innerText()).includes("Test fixture"));
+  assert.deepEqual(network,[]);
+  await page.locator("#offline-clear").click();assert.equal(await page.locator("#geo-map").isHidden(),true);
+  await page.locator("#demo").click();await until(async()=>await page.locator("#stations tr").count()===3,"demo stations");
   assert.ok(requests.includes("/zlink-api/api/aprs/stations?limit=100"));assert.deepEqual(errors,[]);
   console.log("Mobile Chromium smoke PASS: navigation, theme, import, map, mocked server/GPS, GPX and offline shell. No physical device or live server.");
   await ctx.close();
