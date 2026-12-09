@@ -1,0 +1,23 @@
+name: Companion offline navigation
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - 'tests/companion_offline.cjs'
+      - '.github/workflows/companion-offline.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - 'tests/companion_offline.cjs'
+      - '.github/workflows/companion-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check docs/companion/aprs-map.js && node --check docs/companion/aprs.js && node tests/companion_offline.cjs

@@ -1,6 +1,6 @@
 "use strict";
-const VERSION="0.2.59";
-const ASSETS=["index.html","aprs.html","shell.css","pwa-shell.js","manifest.webmanifest","icon-192.png","icon-512.png","satellite.js","aprs-core.js","aprs-server.js","aprs-map.js","aprs-live.js","aprs-gps.js","trip.js","waypoints.js","aprs.js","vendor/leaflet/leaflet.js","vendor/leaflet/leaflet.css"];
+const VERSION="0.2.60";
+const ASSETS=["index.html","aprs.html","shell.css","pwa-shell.js","manifest.webmanifest","icon-192.png","icon-512.png","satellite.js","aprs-core.js","aprs-server.js","aprs-map.js","aprs-live.js","aprs-gps.js","trip.js","waypoints.js","offline-map.js","local-nav.js","aprs.js","vendor/leaflet/leaflet.js","vendor/leaflet/leaflet.css"];
 function keyFor(method,url,scope){
  if(method!=="GET")return null;
  const u=new URL(url),s=new URL(scope);

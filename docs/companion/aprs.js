@@ -151,6 +151,19 @@
  $("waypoint-select").addEventListener("change",()=>{targetName=$("waypoint-select").value;render()});
  $("waypoint-delete").addEventListener("click",()=>{waypoints=waypoints.filter(w=>w.name!==targetName);targetName="";render();put("waypoint-note","Selected waypoint deleted.")});
  $("waypoint-export").addEventListener("click",()=>{if(!waypoints.length)return;const u=URL.createObjectURL(new Blob([globalThis.ZWaypoints.gpx(waypoints)],{type:"application/gpx+xml"}));const a=document.createElement("a");a.href=u;a.download="zlink-waypoints.gpx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+ const storageKey="zlink-uvl-nav-v1:"+new URL("./",location.href).pathname;
+ $("nav-save").addEventListener("click",()=>{
+  try{if(data?.demo)throw Error("Clear demo before saving personal navigation data");const value=globalThis.ZLocalNav.serialize(waypoints,ownTrack);localStorage.setItem(storageKey,value);put("nav-storage-note","Saved "+waypoints.length+" waypoints and "+ownTrack.length+" GPS fixes locally. No upload.")}
+  catch(e){put("nav-storage-note","Save failed: "+e.message)}
+ });
+ $("nav-restore").addEventListener("click",()=>{
+  try{const saved=globalThis.ZLocalNav.parse(localStorage.getItem(storageKey));if((waypoints.length||ownTrack.length)&&!window.confirm("Replace current waypoints and track with saved data?"))return;
+   generation++;resetSources();waypoints=saved.waypoints;targetName="";ownTrack=saved.track;newSegment=true;load(null);
+   put("status","Restored historical local navigation snapshot. No live position or station data restored.");
+   put("nav-storage-note","Restored "+waypoints.length+" waypoints and "+ownTrack.length+" historical fixes · "+time(saved.saved_utc)+" WIB. Next GPS recording starts a new segment.");
+  }catch(e){put("nav-storage-note","Restore failed: "+e.message)}
+ });
+ $("nav-delete").addEventListener("click",()=>{try{localStorage.removeItem(storageKey);put("nav-storage-note","Saved snapshot removed. Current in-memory data unchanged.")}catch(e){put("nav-storage-note","Delete failed: "+e.message)}});
  $("selected").addEventListener("change",()=>{selected=$("selected").value;render()});
  $("range").addEventListener("change",render);$("orientation").addEventListener("change",render);
  
