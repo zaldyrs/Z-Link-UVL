@@ -71,13 +71,16 @@ async def receive(address, seconds, *, confirmed=False, factory=None):
     chunks = total = 0
     stop = asyncio.Event()
     reason = "duration_complete"
+    observing = True
+    loop = asyncio.get_running_loop()
     def disconnected(_):
         nonlocal reason
-        reason = "disconnected"
-        stop.set()
+        if observing and not stop.is_set():
+            reason = "disconnected"
+            stop.set()
     def notified(_, payload):
         nonlocal chunks, total, reason
-        if stop.is_set():
+        if not observing or stop.is_set():
             return
         if total + len(payload) > MAX_BYTES or chunks >= 4096:
             reason = "capture_limit"
@@ -95,16 +98,25 @@ async def receive(address, seconds, *, confirmed=False, factory=None):
         if rx is None or "notify" not in rx.properties or tx is None or not ({"write","write-without-response"} & set(tx.properties)):
             raise ValueError("Observed service properties do not match; stopped")
         await asyncio.wait_for(client.start_notify(rx, notified), timeout=10)
+        started = loop.time()
         try:
             try:
                 await asyncio.wait_for(stop.wait(), timeout=seconds)
             except asyncio.TimeoutError:
                 pass
         finally:
-            if client.is_connected:
+            elapsed = round(loop.time()-started, 3)
+            connected_at_end = bool(client.is_connected)
+            if not connected_at_end and reason == "duration_complete":
+                reason = "disconnected"
+            # Freeze observation outcome before local unsubscribe/disconnect callbacks.
+            observing = False
+            if connected_at_end:
                 await asyncio.wait_for(client.stop_notify(rx), timeout=10)
     return {"schema":"zlink.ble.kiss_observation.v1","service_uuid":SERVICE,
             "notify_uuid":NOTIFY,"seconds_requested":seconds,
+            "diagnostic_version":"0.2.64","subscription_completed":True,
+            "observed_seconds":elapsed,"connected_at_observation_end":connected_at_end,
             "notification_chunks":chunks,"received_bytes":total,"end_reason":reason,
             "application_writes":0,"tx_control":False,"flash_allowed":False,
             "simulation":False,"protocol_verified":False, **parser.stats()}
@@ -133,7 +145,9 @@ class Tests(unittest.TestCase):
             services=SimpleNamespace(get_service=lambda u:service if u==SERVICE else None)
             def __init__(self,*a,**k): self.disconnect=k["disconnected_callback"]
             async def __aenter__(self): calls.append("connect");return self
-            async def __aexit__(self,*a): calls.append("close")
+            async def __aexit__(self,*a):
+                calls.append("close")
+                self.disconnect(self)
             async def start_notify(self,c,cb):
                 self_test.assertIs(c,rx)
                 calls.append("subscribe")
@@ -146,6 +160,50 @@ class Tests(unittest.TestCase):
         self.assertEqual(out["data_frame_candidates"],1)
         self.assertEqual(out["end_reason"],"capture_limit")
         self.assertEqual(out["application_writes"],0)
+
+    def test_disconnect_during_observation(self):
+        from types import SimpleNamespace
+        service=SimpleNamespace(get_characteristic=lambda u:SimpleNamespace(properties=["notify"] if u==NOTIFY else ["write"]))
+        class Client:
+            is_connected=True
+            services=SimpleNamespace(get_service=lambda u:service)
+            def __init__(self,*a,**k): self.disconnect=k["disconnected_callback"]
+            async def __aenter__(self): return self
+            async def __aexit__(self,*a): self.disconnect(self)
+            async def start_notify(self,c,cb):
+                self.is_connected=False
+                self.disconnect(self)
+            async def stop_notify(self,c): raise AssertionError("already disconnected")
+        out=asyncio.run(receive("00:00:00:00:00:00",5,confirmed=True,factory=Client))
+        self.assertEqual(out["end_reason"],"disconnected")
+        self.assertFalse(out["connected_at_observation_end"])
+        self.assertTrue(out["subscription_completed"])
+        self.assertLess(out["observed_seconds"],1)
+
+    def test_normal_timeout_and_cleanup(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        service=SimpleNamespace(get_characteristic=lambda u:SimpleNamespace(properties=["notify"] if u==NOTIFY else ["write"]))
+        class Client:
+            is_connected=True
+            services=SimpleNamespace(get_service=lambda u:service)
+            def __init__(self,*a,**k): self.disconnect=k["disconnected_callback"]
+            async def __aenter__(self): return self
+            async def __aexit__(self,*a):
+                self.is_connected=False
+                self.disconnect(self)
+            async def start_notify(self,c,cb): pass
+            async def stop_notify(self,c): pass
+        original=asyncio.wait_for
+        async def short_wait(awaitable,timeout):
+            return await original(awaitable,timeout=.01 if timeout==5 else timeout)
+        with patch("asyncio.wait_for",short_wait):
+            out=asyncio.run(receive("00:00:00:00:00:00",5,confirmed=True,factory=Client))
+        self.assertEqual(out["end_reason"],"duration_complete")
+        self.assertTrue(out["connected_at_observation_end"])
+        self.assertEqual(out["notification_chunks"],0)
+        self.assertFalse(out["protocol_verified"])
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
