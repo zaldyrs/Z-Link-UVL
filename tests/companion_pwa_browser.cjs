@@ -27,6 +27,7 @@ const server=http.createServer((req,res)=>{
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",msg=>{if(msg.type()==="error"&&/content security policy/i.test(msg.text()))errors.push(msg.text())});
   await ctx.route("https://tile.openstreetmap.org/**",r=>r.fulfill({status:200,contentType:"image/png",body:fs.readFileSync(root+"/icon-192.png")}));
+  await ctx.route("https://tile.opentopomap.org/**",r=>r.fulfill({status:200,contentType:"image/png",body:fs.readFileSync(root+"/icon-192.png")}));
   await page.goto(base);await until(()=>page.locator(".app-nav").evaluate(e=>getComputedStyle(e).position==="fixed"),"fixed navigation");
   assert.equal(await page.locator('.app-nav a[aria-current]').innerText().then(s=>s.trim().split("\n").at(-1)),"SAT");
   const now=new Date(),t0=new Date(now.getTime()-60000).toISOString(),t1=new Date(now.getTime()+60000).toISOString();
@@ -46,6 +47,11 @@ const server=http.createServer((req,res)=>{
   await page.locator("#map-toggle").click();
   await page.waitForSelector(".leaflet-tile-loaded");
   await page.locator("#map-toggle").click();
+  await page.locator("#map-layer").selectOption("topo");
+  await page.locator("#map-toggle").click();
+  await page.waitForSelector(".leaflet-tile-loaded");
+  assert.ok((await page.locator(".leaflet-control-attribution").innerText()).includes("OpenTopoMap"));
+  await page.locator("#map-toggle").click();
   await page.locator("#clear").click();
   await page.locator("#live").click();
   await until(async()=> (await page.locator("#status").innerText()).includes("Server snapshot · 1 stations"),"server snapshot");
@@ -54,6 +60,12 @@ const server=http.createServer((req,res)=>{
   await until(async()=> (await page.locator("#own-track-note").innerText()).startsWith("1 recorded"),"GPS fix");
   await page.locator("#gps-stop").click();
   assert.equal(await page.locator("#trip-distance").innerText(),"0 m");
+  await page.getByText("Manage waypoints",{exact:true}).click();
+  await page.locator("#waypoint-name").fill("Test & point");await page.locator("#waypoint-lat").fill("0.01");await page.locator("#waypoint-lon").fill("0");await page.locator("#waypoint-add").click();
+  assert.equal(await page.locator("#waypoint-bearing").innerText(),"True bearing 000°");
+  assert.equal(await page.locator("#waypoint-distance").innerText(),"1.11 km");
+  const [wpDownload]=await Promise.all([page.waitForEvent("download"),page.locator("#waypoint-export").click()]);assert.ok(fs.readFileSync(await wpDownload.path(),"utf8").includes("Test &amp; point"));
+  await page.locator("#waypoint-delete").click();assert.equal(await page.locator("#waypoint-distance").innerText(),"—");
   assert.ok((await page.locator("#trip-note").innerText()).includes("1 retained fixes"));
   const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#track-export").click()]);
   assert.ok(download.suggestedFilename().endsWith(".gpx"));const file=await download.path();assert.ok(fs.readFileSync(file,"utf8").includes('<trkpt lat="0.0000000" lon="0.0000000">'));

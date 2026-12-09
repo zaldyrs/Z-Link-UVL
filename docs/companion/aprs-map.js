@@ -2,7 +2,8 @@
 (() => {
  const $=id=>document.getElementById(id);
  let map=null,overlay=null,lastOwn=null,lastStation=null,enabled=false;
- function render(own,stations,selected,ownTrack=[]){
+ const layers={street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",max:19,credit:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',label:"OSM street map"},topo:{url:"https://tile.opentopomap.org/{z}/{x}/{y}.png",max:17,credit:'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>)',label:"OpenTopoMap · experimental topographic map"}};
+ function render(own,stations,selected,ownTrack=[],waypoints=[],target=null){
   lastOwn=own;lastStation=stations.find(s=>s.callsign===selected);
   if(!map)return;
   overlay.clearLayers();
@@ -13,23 +14,26 @@
    L.circleMarker([s.latest.lat,s.latest.lon],{radius:s===lastStation?8:5,color:"#fff",weight:1,fillColor:s===lastStation?"#a34012":"#226e46",fillOpacity:1}).addTo(overlay).bindTooltip(node);
   }
   if(lastStation&&lastStation.track.length>1)L.polyline(lastStation.track.map(f=>[f.lat,f.lon]),{color:"#166d91",weight:3,dashArray:"4 3"}).addTo(overlay);
+  for(const w of waypoints){const n=document.createElement("span");n.textContent=w.name;L.circleMarker([w.lat,w.lon],{radius:w===target?8:5,color:"#fff",weight:2,fillColor:"#7c3aed",fillOpacity:1}).addTo(overlay).bindTooltip(n)}
   $("recenter").disabled=!lastOwn&&!lastStation;
  }
  let latest=[null,[],""];
- function update(own,stations,selected,ownTrack=[]){latest=[own,stations,selected,ownTrack];render(...latest)}
+ function update(own,stations,selected,ownTrack=[],waypoints=[],target=null){latest=[own,stations,selected,ownTrack,waypoints,target];render(...latest)}
  function follow(own){if(map&&own&&Math.abs(own.lat)<=85&&$("follow").checked)map.panTo([own.lat,own.lon],{animate:false})}
  function stop(){$("follow").checked=false;enabled=false;if(map)map.remove();map=null;overlay=null;$("geo-map").hidden=true;$("recenter").disabled=true;$("map-toggle").textContent="Enable online map";$("map-note").textContent="Online map off. Relative plot stays available."}
+ $("map-layer").addEventListener("change",stop);
  $("map-toggle").addEventListener("click",()=>{
   if(enabled){stop();return}
   const center=latest[0]||latest[1].find(s=>s.callsign===latest[2])?.latest;
   if(!center){$("map-note").textContent="Import a position or use companion GPS first.";return}
   if(Math.abs(center.lat)>85){$("map-note").textContent="Map unavailable near poles; use relative plot.";return}
   try{
-   $("geo-map").hidden=false;map=L.map("geo-map",{maxZoom:19,worldCopyJump:true}).setView([center.lat,center.lon],13);
+   const layer=layers[$("map-layer").value];if(!layer)throw Error("Invalid map layer");
+   $("geo-map").hidden=false;map=L.map("geo-map",{maxZoom:layer.max,worldCopyJump:true}).setView([center.lat,center.lon],13);
    overlay=L.layerGroup().addTo(map);
-   const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',updateWhenIdle:true,keepBuffer:1});
+   const tiles=L.tileLayer(layer.url,{maxZoom:layer.max,attribution:layer.credit,updateWhenIdle:true,keepBuffer:1});
    tiles.on("tileerror",()=>{$("map-note").textContent="Some map tiles unavailable. Relative plot remains usable."});
-   tiles.addTo(map);enabled=true;$("map-toggle").textContent="Disable online map";$("map-note").textContent="Online OSM street map · North up · not a terrain or offline map.";
+   tiles.addTo(map);enabled=true;$("map-toggle").textContent="Disable online map";$("map-note").textContent=layer.label+" · North up · online only.";
    render(...latest);map.invalidateSize();
   }catch(e){stop();$("map-note").textContent="Map unavailable: "+e.message}
  });

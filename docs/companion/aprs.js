@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const A=globalThis.ZAprs,$=id=>document.getElementById(id),put=(id,v)=>{$(id).textContent=v},NS="http://www.w3.org/2000/svg";
- let data=null,selected="",generation=0,ownTrack=[],newSegment=true;
+ let data=null,selected="",generation=0,ownTrack=[],newSegment=true,waypoints=[],targetName="";
  const el=(name,attrs={},text)=>{const n=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n};
  const distance=x=>x==null?"—":x<1000?Math.round(x)+" m":(x/1000).toFixed(2)+" km";
  const bearing=x=>x==null?"—":String(Math.round(x)%360).padStart(3,"0")+"°";
@@ -26,6 +26,16 @@
    plot.append(el("circle",{cx:x,cy:y,r:2,fill:"var(--accent)"}));prev={x,y,part:p.part};
   }
  }
+ function renderWaypoints(own){
+  const target=waypoints.find(w=>w.name===targetName);
+  const s=$("waypoint-select");s.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No waypoint";s.append(empty);
+  for(const w of waypoints){const o=document.createElement("option");o.value=w.name;o.textContent=w.name;s.append(o)}
+  s.value=targetName;s.disabled=!waypoints.length;$("waypoint-delete").disabled=!target;$("waypoint-export").disabled=!waypoints.length;
+  $("waypoint-own").disabled=!own||own.source!=="companion-gps";
+  const d=globalThis.ZWaypoints.guidance(own,target);
+  put("waypoint-distance",distance(d?.distance_m));put("waypoint-bearing","True bearing "+bearing(d?.bearing_deg));
+  return target;
+ }
  function render(){
   const now=Date.now(),own=data?.own,stations=data?.stations??[],station=stations.find(s=>s.callsign===selected);
   const range=Number($("range").value),courseUp=$("orientation").value==="course"&&own?.course_deg!=null,heading=courseUp?own.course_deg:0;
@@ -41,6 +51,7 @@
     let prev=null;
     for(const fix of station.track){const pt=A.plot(own,fix,range,heading);if(prev?.inside&&pt.inside)g.append(el("line",{x1:prev.x,y1:prev.y,x2:pt.x,y2:pt.y,stroke:"#166d91","stroke-width":2,"stroke-dasharray":"4 3"}));prev=pt}
    }
+   for(const w of waypoints){const p=A.plot(own,w,range,heading);if(p.inside)g.append(el("rect",{x:p.x-4,y:p.y-4,width:8,height:8,fill:"#7c3aed",stroke:"white","stroke-width":1}))}
    g.append(el("circle",{cx:160,cy:160,r:7,fill:"#145bd2",stroke:"white","stroke-width":2}));
    if(own.course_deg!=null)g.append(el("path",{d:"M160 146L166 157 154 157Z",fill:"#145bd2",transform:"rotate("+(own.course_deg-heading)+" 160 160)"}));
    for(const s of stations){
@@ -61,7 +72,8 @@
   $("needle").setAttribute("visibility",d?.bearing_deg==null?"hidden":"visible");
   if(d?.bearing_deg!=null)$("needle").setAttribute("transform","rotate("+d.bearing_deg+" 110 110)");
   put("station-note",station?station.callsign+" · "+A.age(station.latest.utc,now)+" old · reported "+station.latest.source+(now-A.stamp(station.latest.utc)>900000?" · stale (>15 min)":""):"No station selected.");
-  globalThis.ZAprsMap?.update(own,stations,selected,ownTrack);
+  const waypointTarget=renderWaypoints(own);
+  globalThis.ZAprsMap?.update(own,stations,selected,ownTrack,waypoints,waypointTarget);
   renderTrip();
   $("track-export").disabled=!ownTrack.length;
   const ownHistory=$("own-history");ownHistory.replaceChildren();
@@ -129,6 +141,16 @@
    }catch(e){put("gps-note","GPS rejected: "+e.message)}
   },()=>{if(token===generation)put("gps-note","Location permission denied or fix unavailable.");},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
  });
+ $("waypoint-own").addEventListener("click",()=>{const own=data?.own;if(own?.source!=="companion-gps")return;$("waypoint-lat").value=own.lat;$("waypoint-lon").value=own.lon;put("waypoint-note","Copied last companion GPS fix; check its age before adding.")});
+ $("waypoint-add").addEventListener("click",()=>{
+  try{const lat=$("waypoint-lat").value,lon=$("waypoint-lon").value;if(!lat.trim()||!lon.trim())throw Error("Enter both coordinates");
+   const w=globalThis.ZWaypoints.waypoint($("waypoint-name").value,Number(lat),Number(lon));
+   waypoints=globalThis.ZWaypoints.append(waypoints,w);targetName=w.name;render();put("waypoint-note","Added "+w.name+" · session only.");
+  }catch(e){put("waypoint-note",e.message)}
+ });
+ $("waypoint-select").addEventListener("change",()=>{targetName=$("waypoint-select").value;render()});
+ $("waypoint-delete").addEventListener("click",()=>{waypoints=waypoints.filter(w=>w.name!==targetName);targetName="";render();put("waypoint-note","Selected waypoint deleted.")});
+ $("waypoint-export").addEventListener("click",()=>{if(!waypoints.length)return;const u=URL.createObjectURL(new Blob([globalThis.ZWaypoints.gpx(waypoints)],{type:"application/gpx+xml"}));const a=document.createElement("a");a.href=u;a.download="zlink-waypoints.gpx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
  $("selected").addEventListener("change",()=>{selected=$("selected").value;render()});
  $("range").addEventListener("change",render);$("orientation").addEventListener("change",render);
  
