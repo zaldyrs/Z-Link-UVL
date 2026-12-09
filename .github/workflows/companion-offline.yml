@@ -4,11 +4,15 @@ on:
     paths:
       - 'docs/companion/**'
       - 'tests/companion_offline.cjs'
+      - 'tools/build_local_map_pack.py'
+      - 'tests/test_local_map_pack.py'
       - '.github/workflows/companion-offline.yml'
   pull_request:
     paths:
       - 'docs/companion/**'
       - 'tests/companion_offline.cjs'
+      - 'tools/build_local_map_pack.py'
+      - 'tests/test_local_map_pack.py'
       - '.github/workflows/companion-offline.yml'
 permissions:
   contents: read
@@ -21,3 +25,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --check docs/companion/aprs-map.js && node --check docs/companion/aprs.js && node tests/companion_offline.cjs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tests/test_local_map_pack.py
