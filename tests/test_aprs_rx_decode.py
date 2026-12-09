@@ -32,7 +32,8 @@ class Tests(unittest.TestCase):
     def test_compressed_spec_vector(self):
         d=decode(ui(b"!/5L!!<*e7>7P["),NOW)
         self.assertAlmostEqual(d["lat"],49.5)
-        self.assertAlmostEqual(d["lon"],-72.75)
+        self.assertAlmostEqual(d["lon"],-180+20427156/190463,places=12)
+        self.assertAlmostEqual(d["lon"],-72.75,delta=1/190463)
         d=decode(ui(b"=/"+b"!!!!"*2+b">7P["),NOW)
         self.assertEqual((d["lat"],d["lon"]),(90,-180))
         for info in (b"!/~~~~<*e7>7P[",b"!/{{{{<*e7>7P[",b"!/5L!!<*e7>"):

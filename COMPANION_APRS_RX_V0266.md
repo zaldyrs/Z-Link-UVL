@@ -7,3 +7,5 @@ Local tests:
     py tools/companion_ble_rx.py --test
     py tests/test_aprs_rx_decode.py
 Use previous bounded receive command with unique report and positions paths. No writes to BLE application characteristics, no firmware changes. Next: receive-side dashboard integration with explicit import and clear provenance; live BLE feed only after hardware evidence.
+
+CI correction: initial run 48326708789 rejected the rounded published longitude -72.75 at seven decimal places. The encoded integer is 20427156; decoded longitude is -72.75000393777269, within one Base91 step of the rounded published value. Assert exact integer-derived formula and one-step quantization tolerance. No decoder change. BLE CI 48326708856 passed.
