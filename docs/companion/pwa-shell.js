@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const $=id=>document.getElementById(id),put=(v)=>{$("pwa-status").textContent=v};
- const screen=()=>location.pathname.endsWith("aprs.html")?({"#stations-screen":"stations","#compass-screen":"compass","#tracks-screen":"tracks","#my-track":"tracks","#settings-screen":"settings"}[location.hash]||"map"):"sat";
+ const screen=()=>location.pathname.endsWith("radio.html")?"radio":location.pathname.endsWith("aprs.html")?({"#stations-screen":"stations","#compass-screen":"compass","#tracks-screen":"tracks","#my-track":"tracks","#settings-screen":"settings"}[location.hash]||"map"):"sat";
  const mark=()=>document.querySelectorAll(".app-nav a").forEach(a=>{if(a.dataset.screen===screen())a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  mark();window.addEventListener("hashchange",mark);
  let light=false;try{light=localStorage.getItem("zlink-uvl-theme")==="light"}catch(_){}

@@ -105,6 +105,12 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(network,[]);
   await page.locator("#offline-clear").click();assert.equal(await page.locator("#geo-map").isHidden(),true);
   await page.locator("#demo").click();await until(async()=>await page.locator("#stations tr").count()===3,"demo stations");
+  await page.locator('.app-nav a[data-screen="radio"]').click();await page.waitForURL("**/radio.html");
+  const nowRadio=new Date().toISOString(),radio={schema:"zlink.radio.readback.v1",target:"TYT UVL-15W",source:"simulation",simulation:true,radio_io:false,flash_allowed:false,tx_control:false,started_utc:nowRadio,finished_utc:nowRadio,nominal_interval_s:1,samples:[{sample:1,frequency_hz:433525000,response_ms:0,utc:nowRadio}],summary:{requested:1,received:1,complete:true,retry_sent:false,error:null,frequency_changes:0}};
+  await page.locator("#radio-file").setInputFiles({name:"radio.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(radio))});
+  await until(async()=>(await page.locator("#status").innerText()).includes("SIMULATION"),"radio import");
+  assert.equal(await page.locator("#frequency").innerText(),"433.525000 MHz");assert.equal(await page.locator("#median").innerText(),"—");
+  await page.locator("#clear-radio").click();assert.equal(await page.locator("#frequency").innerText(),"—");
   assert.ok(requests.includes("/zlink-api/api/aprs/stations?limit=100"));assert.deepEqual(errors,[]);
   console.log("Mobile Chromium smoke PASS: navigation, theme, import, map, mocked server/GPS, GPX and offline shell. No physical device or live server.");
   await ctx.close();
