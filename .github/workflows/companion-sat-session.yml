@@ -32,5 +32,5 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          python -c 'import sys,json;sys.path.insert(0,"tools");from stock_cit_session import Tests;from companion_sat_session import run;t,d,p=Tests().fixture();print(json.dumps(run(d,None,"ISS-FM",p["aos_utc"],t)))' > "$RUNNER_TEMP/sat-session.json"
+          python -c 'import sys,json;sys.path.insert(0,"tools");from stock_cit_session import Tests;from companion_sat_session import run;t,d,p=Tests().fixture();print(json.dumps(run(d,None,"ISS-FM",p["aos_utc"],t,clock=lambda:t)))' > "$RUNNER_TEMP/sat-session.json"
           node tests/companion_sat_session.cjs "$RUNNER_TEMP/sat-session.json"
