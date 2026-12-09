@@ -93,16 +93,18 @@ def standby(start, expiry, los, launch, wall=time.time, mono=time.monotonic,
             last_report=now
         sleep(min(1,remaining))
 
-def supervised(path, port, mode, aos, emit=None):
+def supervised(path, port, mode, aos, emit=None, *, sample_emit=None, on_open=None, expected_data=None):
     now=time.time()
     data=load_package(path,now)
+    if expected_data is not None and data!=expected_data:
+        raise ValueError("Observer package changed before arming")
     p,rows=select(data,mode,aos,now)
     start=rows[0]["utc"]
     def launch():
         fresh=load_package(path,time.time())
         if fresh!=data:
             raise ValueError("Observer package changed; review and re-arm")
-        return live(port,fresh,mode,aos)
+        return live(port,fresh,mode,aos,emit=sample_emit,on_open=on_open)
     return standby(start,stamp(data["valid_until_utc"]),stamp(p["los_utc"]),
                    launch,emit=emit)
 

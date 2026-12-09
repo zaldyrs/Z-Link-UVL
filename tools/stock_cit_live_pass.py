@@ -105,7 +105,7 @@ def track(s, rows, base, expiry, los, reader=read_one, acknowledge=read_ack,
             "error":error,"retry_sent":False,"restore_manually_hz":base,
             "check_radio_display":True}
 
-def live(port,data,mode,aos):
+def live(port,data,mode,aos,*,emit=None,on_open=None):
     import serial
     from serial.tools import list_ports
     now=time.time()
@@ -121,11 +121,13 @@ def live(port,data,mode,aos):
     s.rts=False
     s.port=port
     with s:
+        if on_open is not None:
+            on_open()
         # Recompute remaining plan after opening the port; never replay missed samples.
         now=time.time()
         p,rows=select(data,mode,aos,now)
         return track(s,rows,p["rx_hz"],stamp(data["valid_until_utc"]),stamp(p["los_utc"]),
-                     emit=lambda row:print(json.dumps(row),flush=True))
+                     emit=emit if emit is not None else lambda row:print(json.dumps(row),flush=True))
 
 class Fake:
     def __init__(self,hz=436795000):

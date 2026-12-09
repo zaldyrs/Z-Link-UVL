@@ -1,0 +1,25 @@
+name: Companion supervised satellite session
+on:
+  push:
+    paths:
+      - 'tools/companion_sat_session.py'
+      - 'tools/stock_cit_*.py'
+      - 'tests/test_companion_sat_session.py'
+      - '.github/workflows/companion-sat-session.yml'
+  pull_request:
+    paths:
+      - 'tools/companion_sat_session.py'
+      - 'tools/stock_cit_*.py'
+      - 'tests/test_companion_sat_session.py'
+      - '.github/workflows/companion-sat-session.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/stock_cit_session.py --test && python tools/stock_cit_live_pass.py --test && python tests/test_companion_sat_session.py
