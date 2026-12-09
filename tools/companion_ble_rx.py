@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 import unittest
+from aprs_rx_decode import Collector
 
 SERVICE = "00000001-ba2a-46c9-ae49-01b0961f68bb"
 NOTIFY = "00000003-ba2a-46c9-ae49-01b0961f68bb"
@@ -16,7 +17,8 @@ WRITE = "00000002-ba2a-46c9-ae49-01b0961f68bb"
 MAX_BYTES = 65536
 
 class Kiss:
-    def __init__(self):
+    def __init__(self, on_data=None):
+        self.on_data = on_data
         self.active = False
         self.escaped = False
         self.bad = False
@@ -33,6 +35,8 @@ class Kiss:
                         self.frames += 1
                         if self.frame[0] & 15 == 0 and len(self.frame) > 1:
                             self.data_candidates += 1
+                            if self.on_data is not None:
+                                self.on_data(bytes(self.frame[1:]))
                         else:
                             self.other += 1
                 self.active, self.escaped, self.bad = True, False, False
@@ -59,7 +63,7 @@ class Kiss:
                 "other_frames": self.other, "invalid_frames": self.invalid,
                 "unfinished_frame": bool(self.frame or self.bad or self.escaped)}
 
-async def receive(address, seconds, *, confirmed=False, factory=None):
+async def receive(address, seconds, *, confirmed=False, factory=None, collector=None):
     if not confirmed or not re.fullmatch(r"[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}", address):
         raise ValueError("Confirm selected TYT device and supply its current Windows BLE address")
     if type(seconds) is not int or not 5 <= seconds <= 180:
@@ -67,7 +71,7 @@ async def receive(address, seconds, *, confirmed=False, factory=None):
     if factory is None:
         from bleak import BleakClient
         factory = BleakClient
-    parser = Kiss()
+    parser = Kiss(collector)
     chunks = total = 0
     stop = asyncio.Event()
     reason = "duration_complete"
@@ -115,7 +119,7 @@ async def receive(address, seconds, *, confirmed=False, factory=None):
                 await asyncio.wait_for(client.stop_notify(rx), timeout=10)
     return {"schema":"zlink.ble.kiss_observation.v1","service_uuid":SERVICE,
             "notify_uuid":NOTIFY,"seconds_requested":seconds,
-            "diagnostic_version":"0.2.64","subscription_completed":True,
+            "diagnostic_version":"0.2.65","subscription_completed":True,
             "observed_seconds":elapsed,"connected_at_observation_end":connected_at_end,
             "notification_chunks":chunks,"received_bytes":total,"end_reason":reason,
             "application_writes":0,"tx_control":False,"flash_allowed":False,
@@ -213,6 +217,7 @@ def main():
     p.add_argument("--confirm-normal-rx",action="store_true",
                    help="Confirm selected TYT, normal KISS receive mode, automatic TX disabled, no PTT")
     p.add_argument("--output",type=Path,default=Path("ble-rx-report.json"))
+    p.add_argument("--positions-output",type=Path,help="Optional local JSON with received callsigns and coordinates")
     a=p.parse_args()
     if a.test:
         unittest.main(argv=["test"])
@@ -220,15 +225,31 @@ def main():
     if not a.address or not a.confirm_normal_rx:
         p.error("Select confirmed TYT BLE address and confirm normal receive-only conditions")
     try:
-        with a.output.open("x",encoding="utf-8") as f:
-            try:
-                report=asyncio.run(receive(a.address,a.seconds,confirmed=True))
-                json.dump(report,f,indent=2)
+        from contextlib import ExitStack
+        created = []
+        collector = Collector() if a.positions_output else None
+        try:
+            with ExitStack() as stack:
+                f = stack.enter_context(a.output.open("x",encoding="utf-8"))
+                created.append(a.output)
+                if a.positions_output:
+                    pf = stack.enter_context(a.positions_output.open("x",encoding="utf-8"))
+                    created.append(a.positions_output)
+                report=asyncio.run(receive(a.address,a.seconds,confirmed=True,collector=collector))
+                if collector is not None:
+                    report["position_candidates"]=len(collector.positions)
+                    report["unsupported_position_frames"]=collector.unsupported
+                    report["invalid_ax25_frames"]=collector.invalid
+                    report["duplicate_timestamp_positions"]=collector.duplicates
+                    report["dropped_positions"]=collector.dropped
+                    json.dump(collector.export(),pf,indent=2,allow_nan=False)
+                    pf.write("\n")
+                json.dump(report,f,indent=2,allow_nan=False)
                 f.write("\n")
-            except BaseException:
-                f.close()
-                a.output.unlink(missing_ok=True)
-                raise
+        except BaseException:
+            for path in created:
+                path.unlink(missing_ok=True)
+            raise
         print(json.dumps(report,indent=2))
     except Exception as e:
         p.exit(1,f"BLE observation stopped: {e}; no automatic retry\n")

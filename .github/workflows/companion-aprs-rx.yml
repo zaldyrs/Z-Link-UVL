@@ -1,0 +1,31 @@
+name: Companion APRS RX decoder
+on:
+  push:
+    paths:
+      - 'tools/aprs_rx_decode.py'
+      - 'tools/companion_ble_rx.py'
+      - 'tests/test_aprs_rx_decode.py'
+      - '.github/workflows/companion-aprs-rx.yml'
+  pull_request:
+    paths:
+      - 'tools/aprs_rx_decode.py'
+      - 'tools/companion_ble_rx.py'
+      - 'tests/test_aprs_rx_decode.py'
+      - '.github/workflows/companion-aprs-rx.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/companion_ble_rx.py --test && python tests/test_aprs_rx_decode.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -c 'import sys,json;sys.path.insert(0,"tests");from test_aprs_rx_decode import ui,kiss;from companion_ble_rx import Kiss;from aprs_rx_decode import Collector;c=Collector();Kiss(c).feed(kiss(ui(b"!0636.00S/10648.00E>fixture")));d=c.export();d["demo"]=True;[p.update(source="demo") for p in d["positions"]];print(json.dumps(d))' > "$RUNNER_TEMP/positions.json"
+          node -e 'const assert=require("node:assert/strict");const d=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"));const v=require("./docs/companion/aprs-core.js").validate(d);assert.equal(v.demo,true);assert.equal(v.stations.length,1);assert.equal(v.stations[0].callsign,"TEST1-2");assert.equal(v.stations[0].latest.lat,-6.6)' "$RUNNER_TEMP/positions.json"
