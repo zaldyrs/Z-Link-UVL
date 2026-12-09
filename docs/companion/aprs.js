@@ -104,11 +104,24 @@
   const updated=globalThis.ZAprsGps.append(ownTrack,f,Date.now(),newSegment);
   if(updated.at(-1)?.own.utc===f.own.utc)newSegment=false;ownTrack=updated;render();globalThis.ZAprsMap?.follow(f.own);
  },onStatus:(msg,active)=>{put("gps-note",msg);$("gps-watch").disabled=active;$("gps-stop").disabled=!active;$("gps").disabled=active}});
- function resetSources(){capture=null;live.stop();watch.stop();ownTrack=[];newSegment=true;}
+ const local=globalThis.ZAprsLocal.controller({onData:d=>{
+  capture=null;
+  if(d.demo){watch.stop();ownTrack=[];newSegment=true;}
+  const raw={...d.positions,own:d.demo?null:data?.demo?null:data?.own??null};
+  load(A.validate(raw),true);
+  put("status",(d.demo?"DEMO ONLY":"LOCAL RECEIVER · reported source unknown")+" · "+d.phase+" · "+d.positions.positions.length+" positions · no radio control.");
+ },onStatus:(msg,active)=>{put("local-note",msg);$("local-start").disabled=active;$("local-stop").disabled=!active;}});
+ function resetSources(){capture=null;local.stop();live.stop();watch.stop();ownTrack=[];newSegment=true;}
+ $("local-start").addEventListener("click",()=>{
+  if(location.origin!=="http://127.0.0.1:8766"){put("local-note","Open the dedicated 127.0.0.1:8766 host first.");return;}
+  if(document.hidden)return;
+  resetSources();generation++;load(null);local.start();
+ });
+ $("local-stop").addEventListener("click",()=>local.stop());
  $("live").addEventListener("click",()=>{
   if(data?.demo){put("live-note","Clear demo before live server access.");return}
   if(document.hidden){put("live-note","Keep this page visible.");return}
-  generation++;live.start();
+  local.stop();generation++;live.start();
  });
  $("live-stop").addEventListener("click",()=>live.stop());
  $("gps-watch").addEventListener("click",()=>{
@@ -118,8 +131,8 @@
  $("gps-stop").addEventListener("click",()=>watch.stop());
  $("track-clear").addEventListener("click",()=>{ownTrack=[];newSegment=true;render()});
  $("track-export").addEventListener("click",()=>{if(!ownTrack.length)return;const xml=globalThis.ZAprsGps.gpx(ownTrack);const u=URL.createObjectURL(new Blob([xml],{type:"application/gpx+xml"}));const a=document.createElement("a");a.href=u;a.download="zlink-gps-track-"+new Date().toISOString().replace(/[:.]/g,"-")+".gpx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
- document.addEventListener("visibilitychange",()=>{if(document.hidden){generation++;if(live.isActive())live.stop("Live feed paused: page hidden. Restart manually.");if(watch.isActive())watch.stop("GPS stopped: page hidden. Restart manually.")}});
- window.addEventListener("pagehide",()=>{generation++;live.stop();watch.stop()});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){generation++;if(local.isActive())local.stop("Local display paused: page hidden. Receiver terminal is independent.");if(live.isActive())live.stop("Live feed paused: page hidden. Restart manually.");if(watch.isActive())watch.stop("GPS stopped: page hidden. Restart manually.")}});
+ window.addEventListener("pagehide",()=>{generation++;local.stop();live.stop();watch.stop()});
  $("demo").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(A.validate(A.demo()));put("status","DEMO ONLY — fictional stations and illustrative own position.")});
  $("clear").addEventListener("click",()=>{resetSources();generation++;$("file").value="";load(null);put("status","Cleared. No data loaded.")});
  $("file").addEventListener("change",async()=>{resetSources();const token=++generation;load(null);const f=$("file").files[0];if(!f){put("status","No file selected.");return}try{if(f.size>4*1024*1024)throw Error("File exceeds 4 MiB");const raw=JSON.parse(await f.text()),parsed=A.validate(raw),observed=globalThis.ZAprsCapture.validate(raw);if(token!==generation)return;capture=observed;load(parsed);put("status",(observed?"IMPORTED BLE CAPTURE · not live":parsed.demo?"DEMO ONLY":"IMPORTED · source not independently verified")+" · "+parsed.stations.length+" stations. No radio control.")}catch(e){if(token!==generation)return;load(null);put("status","Import rejected: "+e.message)}});

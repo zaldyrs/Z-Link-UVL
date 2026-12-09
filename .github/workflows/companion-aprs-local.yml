@@ -1,0 +1,30 @@
+name: Companion local APRS receiver
+on:
+  push:
+    paths:
+      - 'tools/companion_aprs_local.py'
+      - 'tools/companion_ble_rx.py'
+      - 'docs/companion/**'
+      - 'tests/*companion_aprs_local*'
+      - '.github/workflows/companion-aprs-local.yml'
+  pull_request:
+    paths:
+      - 'tools/companion_aprs_local.py'
+      - 'tools/companion_ble_rx.py'
+      - 'docs/companion/**'
+      - 'tests/*companion_aprs_local*'
+      - '.github/workflows/companion-aprs-local.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python tools/companion_ble_rx.py --test && python tests/test_companion_aprs_local.py && node tests/companion_aprs_local.cjs

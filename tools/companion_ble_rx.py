@@ -63,7 +63,7 @@ class Kiss:
                 "other_frames": self.other, "invalid_frames": self.invalid,
                 "unfinished_frame": bool(self.frame or self.bad or self.escaped)}
 
-async def receive(address, seconds, *, confirmed=False, factory=None, collector=None):
+async def receive(address, seconds, *, confirmed=False, factory=None, collector=None, progress=None):
     if not confirmed or not re.fullmatch(r"[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}", address):
         raise ValueError("Confirm selected TYT device and supply its current Windows BLE address")
     if type(seconds) is not int or not 5 <= seconds <= 180:
@@ -82,6 +82,9 @@ async def receive(address, seconds, *, confirmed=False, factory=None, collector=
         if observing and not stop.is_set():
             reason = "disconnected"
             stop.set()
+    def publish():
+        if progress is not None:
+            progress({"notification_chunks":chunks,"received_bytes":total,**parser.stats()})
     def notified(_, payload):
         nonlocal chunks, total, reason
         if not observing or stop.is_set():
@@ -93,6 +96,7 @@ async def receive(address, seconds, *, confirmed=False, factory=None, collector=
         chunks += 1
         total += len(payload)
         parser.feed(payload)
+        publish()
     async with factory(address, timeout=15, disconnected_callback=disconnected) as client:
         service = client.services.get_service(SERVICE)
         if service is None:
@@ -103,6 +107,7 @@ async def receive(address, seconds, *, confirmed=False, factory=None, collector=
             raise ValueError("Observed service properties do not match; stopped")
         await asyncio.wait_for(client.start_notify(rx, notified), timeout=10)
         started = loop.time()
+        publish()
         try:
             try:
                 await asyncio.wait_for(stop.wait(), timeout=seconds)

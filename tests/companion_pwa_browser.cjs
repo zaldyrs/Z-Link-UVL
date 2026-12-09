@@ -110,7 +110,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator("#rx-positions").innerText(),"1");assert.equal(await page.locator("#rx-chunks").innerText(),"2");
   assert.ok((await page.locator("#stations").innerText()).includes("TEST1-2"));assert.equal(await page.locator("#distance").innerText(),"—");
   await page.locator("#gps-watch").click();await until(async()=>(await page.locator("#distance").innerText())==="1.11 km","capture distance");
-  await page.locator("#gps-stop").click();assert.equal(await page.locator("#bearing").innerText(),"Bearing 000°");
+  await page.locator("#gps-stop").click();assert.equal(await page.locator("#bearing").innerText(),"True bearing 000°");
   await page.locator("#demo").click();await until(async()=>await page.locator("#stations tr").count()===3,"demo stations");assert.equal(await page.locator("#capture-screen").isHidden(),true);
   await page.locator('.app-nav a[data-screen="radio"]').click();await page.waitForURL("**/radio.html");
   const nowRadio=new Date().toISOString(),radio={schema:"zlink.radio.readback.v1",target:"TYT UVL-15W",source:"simulation",simulation:true,radio_io:false,flash_allowed:false,tx_control:false,started_utc:nowRadio,finished_utc:nowRadio,nominal_interval_s:1,samples:[{sample:1,frequency_hz:433525000,response_ms:0,utc:nowRadio}],summary:{requested:1,received:1,complete:true,retry_sent:false,error:null,frequency_changes:0}};
