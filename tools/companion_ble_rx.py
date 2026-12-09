@@ -119,7 +119,7 @@ async def receive(address, seconds, *, confirmed=False, factory=None, collector=
                 await asyncio.wait_for(client.stop_notify(rx), timeout=10)
     return {"schema":"zlink.ble.kiss_observation.v1","service_uuid":SERVICE,
             "notify_uuid":NOTIFY,"seconds_requested":seconds,
-            "diagnostic_version":"0.2.65","subscription_completed":True,
+            "diagnostic_version":"0.2.66","subscription_completed":True,
             "observed_seconds":elapsed,"connected_at_observation_end":connected_at_end,
             "notification_chunks":chunks,"received_bytes":total,"end_reason":reason,
             "application_writes":0,"tx_control":False,"flash_allowed":False,
