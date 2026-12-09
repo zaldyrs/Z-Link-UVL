@@ -42,6 +42,17 @@ const server=http.createServer((req,res)=>{
   const sample={schema:"zlink.companion.readiness.v1",radio_io:false,flash_allowed:false,generated_utc:t0,evaluated_utc:now.toISOString(),valid_until_utc:t1,passes:[],offline_replay:null};
   await page.locator("#file").setInputFiles({name:"report.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(sample))});
   await until(async()=> (await page.locator("#status").innerText()).includes("Imported local report"),"satellite import");
+  const at=s=>new Date(now.getTime()+s*1000).toISOString(),baseHz=437800000;
+  const sessionReport={schema:"zlink.sat.session.v1",session_kind:"operator_usb",simulation:false,radio_io:true,usb_opened:true,flash_allowed:false,tx_control:false,rf_reception_verified:false,started_utc:at(-90),finished_utc:at(-28),package_valid_until_utc:at(300),plan:{mode_id:"ISS-FM",aos_utc:at(-30),los_utc:at(1),first_utc:at(-30),last_utc:at(0),base_rx_hz:baseHz,min_rx_hz:baseHz-100,max_rx_hz:baseHz+100,max_el_deg:20,remaining_samples:31,within_standby_limit:true},samples:[{utc:at(-30),target_hz:baseHz+100,verified_hz:baseHz+100,changed:true,az_deg:350,el_deg:20,offset_hz:100,readback_kind:"operator_usb",host_received_utc:at(-29)}],summary:{status:"stopped",verified_samples:1,requested_samples:31,tune_attempts:1,verified_tunes:1,last_verified_hz:baseHz+100,error:"Synthetic browser test",retry_sent:false,restore_manually_hz:baseHz,check_radio_display:true}};
+  // Align the synthetic scheduled timestamps to whole seconds.
+  const aligned=s=>new Date(Math.floor(Date.parse(s)/1000)*1000).toISOString();
+  for(const k of ["aos_utc","los_utc","first_utc","last_utc"])sessionReport.plan[k]=aligned(sessionReport.plan[k]);sessionReport.samples[0].utc=aligned(sessionReport.samples[0].utc);
+  await page.locator("#file").setInputFiles({name:"synthetic-session.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(sessionReport))});
+  await until(async()=>(await page.locator("#status").innerText()).includes("IMPORTED USB SESSION"),"satellite session import");
+  assert.equal(await page.locator("#session-count").innerText(),"1 / 31");
+  assert.ok((await page.locator("#usb-readback").innerText()).includes("437.800100 MHz"));
+  await page.locator("#clear-sat").click();assert.equal(await page.locator("#session-panel").isHidden(),true);
+  assert.equal(await page.locator("#frequency").innerText(),"—");
   await page.locator("#theme").click();assert.ok(await page.locator("body").evaluate(e=>e.classList.contains("light")));
   await page.locator('.app-nav a[data-screen="map"]').click();
   await page.waitForURL("**/aprs.html#map-screen");

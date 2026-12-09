@@ -5,12 +5,16 @@ on:
       - 'tools/companion_sat_session.py'
       - 'tools/stock_cit_*.py'
       - 'tests/test_companion_sat_session.py'
+      - 'tests/companion_sat_session.cjs'
+      - 'docs/companion/sat-session.js'
       - '.github/workflows/companion-sat-session.yml'
   pull_request:
     paths:
       - 'tools/companion_sat_session.py'
       - 'tools/stock_cit_*.py'
       - 'tests/test_companion_sat_session.py'
+      - 'tests/companion_sat_session.cjs'
+      - 'docs/companion/sat-session.js'
       - '.github/workflows/companion-sat-session.yml'
 permissions:
   contents: read
@@ -23,3 +27,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/stock_cit_session.py --test && python tools/stock_cit_live_pass.py --test && python tests/test_companion_sat_session.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -c 'import sys,json;sys.path.insert(0,"tools");from stock_cit_session import Tests;from companion_sat_session import run;t,d,p=Tests().fixture();print(json.dumps(run(d,None,"ISS-FM",p["aos_utc"],t)))' > "$RUNNER_TEMP/sat-session.json"
+          node tests/companion_sat_session.cjs "$RUNNER_TEMP/sat-session.json"
