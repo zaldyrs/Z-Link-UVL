@@ -13,7 +13,7 @@ GATES = [
     ("native_image", "Target-specific bootable RX-only image", "blocked", "native/engineering_link.ld"),
 ]
 def report():
-    return {"schema":"zlink.native.flash_gate.v1","checkpoint":"0.2.73",
+    return {"schema":"zlink.native.flash_gate.v1","checkpoint":"0.2.74",
             "target":"TYT UVL-15W HW2.05.00 / stock3.09.21",
             "radio_io":False,"flash_allowed":False,"native_image_available":False,
             "gates":[{"id":key,"requirement":req,"status":status,"evidence":source}
