@@ -1,0 +1,17 @@
+name: Native update contract
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/native_update_contract.py'
+      - '.github/workflows/native-update-contract.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/native_update_contract.py --test
+      - run: python3 tools/native_update_contract.py
