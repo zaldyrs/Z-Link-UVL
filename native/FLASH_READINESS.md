@@ -1,4 +1,6 @@
-# UVL-15W native firmware flash readiness — v0.1.3
+# UVL-15W native firmware flash readiness — v0.1.3 (historical)
+
+Current gate: [V0.2.75 pre-flash sanity audit](PREFLASH_SANITY_V0275.md). Later December recovery candidates are documented in DECEMBER09_FACTORY_V0272.md. This original note is preserved as historical evidence.
 
 **NO-GO: no native executable or flashable image exists yet.** No physical radio operation performed.
 

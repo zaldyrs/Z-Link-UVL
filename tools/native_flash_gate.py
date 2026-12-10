@@ -10,12 +10,18 @@ GATES = [
     ("stock", "Reference stock recovery set hash match across December packages (not recovery proof)", "reference_only", "native/DECEMBER09_FACTORY_V0272.md"),
     ("recovery", "Protected data preservation and physical rollback", "blocked", "native/PHYSICAL_RECOVERY_V0229.md"),
     ("rx_safety", "Verified PA inhibit and bench evidence", "blocked", "native/PIN_ASSIGNMENT_V0244.md"),
+    ("baseline", "Same-device current identity, resource versions, receive behavior and private baseline log", "pending", "native/PREFLASH_SANITY_V0275.md"),
+    ("bench", "Rated load, current monitoring, RF measurement, stable supply and matching test unit", "pending", "native/PREFLASH_SANITY_V0275.md"),
+    ("build_audit", "Target startup/linker/vector, memory budgets, fault/watchdog and write-boundary checks", "blocked", "native/PREFLASH_SANITY_V0275.md"),
+    ("release", "Exact candidate artifact SHA256, reproducible target build, packaging acceptance and independent review", "blocked", "native/PREFLASH_SANITY_V0275.md"),
+    ("abort", "Documented failure handling and proven restore path on matching test unit", "blocked", "native/PREFLASH_SANITY_V0275.md"),
+    ("approval", "Explicit approval for exact device, artifact and supervised procedure after all gates pass", "pending", "native/PREFLASH_SANITY_V0275.md"),
     ("native_image", "Target-specific bootable RX-only image", "blocked", "native/engineering_link.ld"),
 ]
 def report():
-    return {"schema":"zlink.native.flash_gate.v1","checkpoint":"0.2.74",
+    return {"schema":"zlink.native.flash_gate.v1","checkpoint":"0.2.75",
             "target":"TYT UVL-15W HW2.05.00 / stock3.09.21",
-            "radio_io":False,"flash_allowed":False,"native_image_available":False,
+            "decision":"NO_GO","radio_io":False,"flash_allowed":False,"native_image_available":False,
             "gates":[{"id":key,"requirement":req,"status":status,"evidence":source}
                      for key,req,status,source in GATES]}
 if __name__=="__main__":
