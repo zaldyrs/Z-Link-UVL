@@ -15,7 +15,7 @@ typedef struct {
  int (*rx_stop)(void *);
  int (*display_stop)(void *);
 } zboard_ops;
-typedef enum {ZBOARD_IDLE,ZBOARD_READY,ZBOARD_FAULT} zboard_state;
+typedef enum {ZBOARD_IDLE,ZBOARD_READY,ZBOARD_FAULT,ZBOARD_IDENTITY_READY,ZBOARD_DISPLAY_READY} zboard_state;
 typedef enum {ZBOARD_NONE,ZBOARD_BAD_OPS,ZBOARD_INHIBIT,ZBOARD_IDENTITY,ZBOARD_DISPLAY,ZBOARD_RX,ZBOARD_SHUTDOWN} zboard_error;
 typedef struct {
  zboard_ops ops;zboard_state state;zboard_error error;
@@ -23,6 +23,16 @@ typedef struct {
 } zboard;
 /* Fresh object only; no reinitialization while active. */
 void zboard_init(zboard *,const zboard_ops *);
+/* Staged commissioning for a future verified BSP. These call abstract
+ * adapters only. No RF initialization before enable_rx. A physical interlock
+ * must already be established independently before native startup.
+ * Stage transitions recheck the interlock. Faults remain latched.
+ * Regular RX/panel services still require full ZBOARD_READY. */
+int zboard_start_minimal(zboard *);
+int zboard_enable_display(zboard *);
+int zboard_enable_rx(zboard *);
+int zboard_poll_stage(zboard *);
+/* Legacy all-stage startup for the full RX runtime. */
 int zboard_start(zboard *);
 int zboard_poll(zboard *);
 int zboard_stop(zboard *);
