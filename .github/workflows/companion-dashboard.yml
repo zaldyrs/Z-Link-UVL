@@ -1,0 +1,50 @@
+name: Satellite companion dashboard
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - 'tools/companion_readiness.py'
+      - 'tools/stock_cit*.py'
+      - '.github/workflows/companion-dashboard.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - 'tools/companion_readiness.py'
+      - 'tools/stock_cit*.py'
+      - '.github/workflows/companion-dashboard.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python tools/companion_readiness.py --test
+      - run: node --check docs/companion/satellite.js
+      - name: Cross-language fixture
+        run: |
+          PYTHONPATH=tools python -c 'import json; from companion_readiness import Tests,readiness; t,d,p=Tests().fixture(); print(json.dumps(readiness(d,t)))' > "$RUNNER_TEMP/report.json"
+          node - "$RUNNER_TEMP/report.json" <<'JS'
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const {validate,polar,wib}=require('./docs/companion/satellite.js');
+          const r=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+          assert.equal(validate(r).offline_replay.simulation,true);
+          assert.deepEqual(polar(0,90),[160,160]);
+          assert.deepEqual(polar(0,0),[160,30]);
+          assert.equal(typeof wib(r.generated_utc),'string');
+          for(const patch of [{radio_io:true},{flash_allowed:true},{valid_until_utc:'bad'}]) assert.throws(()=>validate({...r,...patch}));
+          const bad=structuredClone(r);
+          bad.offline_replay.snapshots[0].readback_kind='physical';
+          assert.throws(()=>validate(bad));
+          const plan=structuredClone(r);
+          plan.offline_replay=null;
+          assert.equal(validate(plan).offline_replay,null);
+          console.log('Dashboard report contract PASS (no browser or hardware test)');
+          JS

@@ -1,0 +1,11 @@
+# V0.2.54 — APRS Navigator (offline prototype)
+
+Open docs/companion/aprs.html from the Satellite Navigator link. Map-first Garmin-inspired layout, dark/light, relative station plot, selectable radius, north/course up, station list, true-bearing compass and selected station timestamped history. No external base map/terrain yet. The plot uses great-circle distances/bearings relative to an imported own position. Straight-line bearing is not routing. Speed, altitude and course are shown only when supplied. Imported source labels are not independent RF evidence. Age is computed when rendering; no live feed.
+
+Run the local static server from repository root:
+    py -m http.server 8765 --bind 127.0.0.1 --directory docs
+Open http://127.0.0.1:8765/companion/aprs.html and choose Load demo for explicitly fictional stations. For local data, import JSON with schema zlink.aprs.positions.v1. Example (replace timestamps and coordinates with your own; example not actual station data):
+    {"schema":"zlink.aprs.positions.v1","demo":true,"own":{"lat":-6.6,"lon":106.8,"utc":"2026-12-09T00:00:00Z","source":"demo"},"positions":[{"callsign":"DEMO1-1","lat":-6.61,"lon":106.82,"utc":"2026-12-09T00:00:00Z","source":"demo"}]}
+For non-demo imports use demo:false and own.source companion-gps/manual/unknown; station source rf/internet/satellite-rf/satellite-internet/unknown as reported by input. Own may be null. Optional numeric fields: alt_m, speed_kmh, course_deg. Position timestamps must include UTC offset. Coordinates validated; conflicting same-station same-time records rejected. No upload or persistent storage; reload/clear removes in-memory data. No raw APRS decoder or verified TYT export. CI checks JS syntax and geometry/validation; browser and physical radio testing remain pending.
+
+Next: inspect the existing Z-Link APRS radar service schema and implement a receive-only adapter with provenance. Add actual basemap using supported provider with attribution and explicit network consent, then companion GPS, track retention and PWA. Satellite live USB session still requires separate physical validation. Keep original TYT firmware; no radio control, beacon, packet send, Bluetooth writes or firmware flashing introduced here.

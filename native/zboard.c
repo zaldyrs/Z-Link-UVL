@@ -27,25 +27,58 @@ static int cleanup(zboard*b){
 static int fault(zboard*b,zboard_error e){
  b->state=ZBOARD_FAULT;b->error=e;cleanup(b);return 0;
 }
-int zboard_start(zboard*b){
- if(!b||b->state!=ZBOARD_IDLE)return 0;
+static int minimal(zboard*b){
  zboard_ops*o=&b->ops;
- if(!complete(o))return fault(b,ZBOARD_BAD_OPS);
+ if(!o->inhibit||!o->verify_inhibit||!o->identify)return fault(b,ZBOARD_BAD_OPS);
  if(o->inhibit(o->ctx)!=1||!locked(b))return fault(b,ZBOARD_INHIBIT);
  if(o->identify(o->ctx)!=1)return fault(b,ZBOARD_IDENTITY);
  if(!locked(b))return fault(b,ZBOARD_INHIBIT);
+ b->state=ZBOARD_IDENTITY_READY;return 1;
+}
+static int display_stage(zboard*b,int recheck){
+ zboard_ops*o=&b->ops;
+ if(!o->display_init||!o->display_stop)return fault(b,ZBOARD_BAD_OPS);
+ if(recheck&&!locked(b))return fault(b,ZBOARD_INHIBIT);
  b->display_attempted=1;
  if(o->display_init(o->ctx)!=1)return fault(b,ZBOARD_DISPLAY);
  if(!locked(b))return fault(b,ZBOARD_INHIBIT);
+ b->state=ZBOARD_DISPLAY_READY;return 1;
+}
+static int rx_stage(zboard*b,int recheck){
+ zboard_ops*o=&b->ops;
+ if(!o->rx_init_muted||!o->rx_stop)return fault(b,ZBOARD_BAD_OPS);
+ if(recheck&&!locked(b))return fault(b,ZBOARD_INHIBIT);
  b->rx_attempted=1;
  if(o->rx_init_muted(o->ctx)!=1)return fault(b,ZBOARD_RX);
  if(!locked(b))return fault(b,ZBOARD_INHIBIT);
  b->state=ZBOARD_READY;return 1;
 }
-int zboard_poll(zboard*b){
- if(!b||b->state!=ZBOARD_READY)return 0;
+int zboard_start_minimal(zboard*b){
+ if(!b||b->state!=ZBOARD_IDLE)return 0;
+ return minimal(b);
+}
+int zboard_enable_display(zboard*b){
+ if(!b||b->state!=ZBOARD_IDENTITY_READY)return 0;
+ return display_stage(b,1);
+}
+int zboard_enable_rx(zboard*b){
+ if(!b||b->state!=ZBOARD_DISPLAY_READY)return 0;
+ return rx_stage(b,1);
+}
+int zboard_start(zboard*b){
+ if(!b||b->state!=ZBOARD_IDLE)return 0;
+ if(!complete(&b->ops))return fault(b,ZBOARD_BAD_OPS);
+ /* Synchronous legacy path retains original check and callback sequence. */
+ return minimal(b)&&display_stage(b,0)&&rx_stage(b,0);
+}
+int zboard_poll_stage(zboard*b){
+ if(!b||(b->state!=ZBOARD_IDENTITY_READY&&b->state!=ZBOARD_DISPLAY_READY&&b->state!=ZBOARD_READY))return 0;
  if(!locked(b))return fault(b,ZBOARD_INHIBIT);
  return 1;
+}
+int zboard_poll(zboard*b){
+ if(!b||b->state!=ZBOARD_READY)return 0;
+ return zboard_poll_stage(b);
 }
 int zboard_stop(zboard*b){
  if(!b)return 0;

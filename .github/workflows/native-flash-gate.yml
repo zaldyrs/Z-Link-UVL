@@ -1,0 +1,22 @@
+name: Native flash gate
+on:
+  push:
+    paths:
+      - 'tools/native_flash_gate.py'
+      - 'tools/native_deploy_preflight.py'
+      - 'native/PREFLASH_SANITY_V0275.md'
+      - 'native/NATIVE_RESUME_V0271.md'
+      - '.github/workflows/native-flash-gate.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/native_deploy_preflight.py --test
+      - run: python3 tools/recovery_set_30921.py --test
+      - run: python3 tools/flash_preflight.py --test
+      - run: python3 tools/codeplug_layout_audit.py --test
+      - run: python3 tools/codeplug_pair_audit.py --test
+      - run: python3 -c 'import sys,pathlib;sys.path.insert(0,"tools");from native_flash_gate import report;r=report();assert r["flash_allowed"] is False and r["radio_io"] is False and r["native_image_available"] is False;assert all(pathlib.Path(g["evidence"]).is_file() for g in r["gates"]);assert len({g["id"] for g in r["gates"]})==len(r["gates"])'

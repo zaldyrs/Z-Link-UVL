@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict");
+const G=require("../docs/companion/aprs-gps.js"),T=require("../docs/companion/trip.js");
+const t=1800000000000;
+const p=(s,lat,alt=100,speed=10)=>G.fix({timestamp:t+s*1000,coords:{latitude:lat,longitude:0,accuracy:8,altitude:alt,speed,heading:0}},t+s*1000);
+assert.equal(T.summarize([]),null);
+const a=p(0,0),b=p(10,.0002,110),c=p(70,.0002,112,0),d={...p(80,.02,200),break_before:true},e=p(90,.0202,210);
+const r=T.summarize([a,b,c,d,e]);
+assert.ok(Math.abs(r.distance_m-44.478)<.01);assert.equal(r.elapsed_s,90);assert.equal(r.observed_s,80);assert.equal(r.moving_s,20);assert.equal(r.max_speed_kmh,36);assert.equal(r.gaps,1);assert.equal(r.min_alt_m,100);assert.equal(r.max_alt_m,210);assert.equal(r.profile[3].part,1);
+assert.equal(T.summarize([a]).average_kmh,null);
+assert.equal(T.summarize([a,p(180,.01)]).gaps,1);
+assert.equal(T.summarize([a,p(5,.5)]).gaps,1);
+assert.equal(T.summarize([a,p(10,.00001)]).distance_m,0);
+const broken=G.append([a],p(1,.0002),t+1000,true);assert.equal(broken.length,2);assert.equal(broken[1].break_before,true);assert.equal((G.gpx(broken).match(/<trkseg>/g)||[]).length,2);
+const gap=G.append([a],p(180,.001),t+180000);assert.equal(gap[1].break_before,true);
+console.log("Trip metrics, noise rejection, gap and GPX segment tests PASS");

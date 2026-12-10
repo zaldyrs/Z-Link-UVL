@@ -1,0 +1,130 @@
+name: APRS companion navigation
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - '.github/workflows/aprs-companion.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - '.github/workflows/aprs-companion.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/companion/aprs-core.js
+      - run: node --check docs/companion/aprs.js
+      - name: Navigation and data validation
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const A=require('./docs/companion/aprs-core.js');
+          const t=1800000000000, raw=A.demo(t), d=A.validate(raw,t);
+          assert.equal(d.demo,true);
+          assert.equal(d.stations.length,3);
+          assert.equal(d.stations[0].track.length,2);
+          assert.equal(d.own.course_deg,45);
+          assert.equal(A.age(d.stations[1].latest.utc,t),'35s');
+          const origin={lat:0,lon:0}, east={lat:0,lon:1}, north={lat:1,lon:0};
+          assert.ok(Math.abs(A.distanceBearing(origin,east).distance_m-111195.08)<1);
+          assert.equal(A.distanceBearing(origin,east).bearing_deg,90);
+          assert.equal(A.distanceBearing(origin,north).bearing_deg,0);
+          assert.equal(A.distanceBearing(origin,origin).bearing_deg,null);
+          const across=A.distanceBearing({lat:0,lon:179.9},{lat:0,lon:-179.9});
+          assert.ok(Math.abs(across.distance_m-22239)<2);
+          assert.equal(across.bearing_deg,90);
+          const p=A.plot(origin,east,200000,90);
+          assert.ok(Math.abs(p.x-160)<1e-8 && p.y<160 && p.inside);
+          assert.equal(A.plot(origin,east,1000).inside,false);
+          for(const change of [
+            r=>r.positions[0].lat=91,
+            r=>r.positions[0].source='rf',
+            r=>r.positions[0].utc='invalid',
+            r=>r.positions[0].utc=new Date(t+360000).toISOString(),
+            r=>r.positions[0].callsign='<script>',
+            r=>r.positions.push({...r.positions[0],lat:0}),
+            r=>r.own.course_deg=361
+          ]){const r=structuredClone(raw);change(r);assert.throws(()=>A.validate(r,t))}
+          const duplicate=structuredClone(raw);duplicate.positions.push({...duplicate.positions[0]});
+          assert.equal(A.validate(duplicate,t).stations[0].track.length,2);
+          const absent=structuredClone(raw);absent.own=null;assert.equal(A.validate(absent,t).own,null);
+          const nonDemo={schema:'zlink.aprs.positions.v1',demo:false,own:null,positions:[{callsign:'TEST1-1',source:'unknown',lat:0,lon:0,utc:new Date(t).toISOString()}]};
+          assert.equal(A.validate(nonDemo,t).stations[0].latest.source,'unknown');
+          console.log('APRS core geometry and validation PASS; no browser or radio test');
+          JS
+
+      - run: node --check docs/companion/aprs-server.js
+      - run: node --check docs/companion/aprs-map.js
+      - name: Existing server response compatibility
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {adapt,utc}=require('./docs/companion/aprs-server.js');
+          const t=Date.parse('2026-12-09T01:00:00Z');
+          const st={stations:[
+            {full_callsign:'TEST1-1',latitude:-6.6,longitude:106.8,last_heard:'2026-12-09 00:59:00',source_type:'APRSIS',speed_kph:24,altitude_m:286,course_deg:45},
+            {full_callsign:'TEST2',latitude:0,longitude:0,last_heard:'2026-12-09 00:58:00',source_type:'ZLINK_ESP32'},
+            {full_callsign:'TEST3',latitude:null,longitude:null}
+          ]};
+          const tr={tracks:{'TEST1-1':[
+            {latitude:-6.6,longitude:106.8,timestamp_received:'2026-12-09 00:59:00'},
+            {latitude:-6.61,longitude:106.81,timestamp_received:'2026-12-09 00:57:00'}
+          ]}};
+          const r=adapt(st,tr,null,t);
+          assert.equal(r.omitted,1);
+          assert.equal(r.normalized.stations.length,2);
+          assert.equal(r.normalized.stations[0].track.length,2);
+          assert.equal(r.normalized.stations[0].latest.source,'internet');
+          assert.equal(r.normalized.stations[0].track[0].source,'unknown');
+          assert.equal(r.normalized.stations[1].latest.source,'unknown');
+          assert.equal(r.normalized.stations[0].latest.speed_kmh,24);
+          assert.equal(utc('2026-12-09 00:59:00'),'2026-12-09T00:59:00.000Z');
+          assert.throws(()=>adapt({snapshot:{}},tr,null,t));
+          const bad=structuredClone(tr);bad.tracks['TEST1-1'][0].latitude=0;
+          assert.throws(()=>adapt(st,bad,null,t));
+          const newer=structuredClone(tr);newer.tracks['TEST1-1'][0].timestamp_received='2026-12-09 01:00:00';
+          assert.throws(()=>adapt(st,newer,null,t));
+          console.log('Server adapter compatibility PASS against source-derived fixture; no production access');
+          JS
+
+      - run: node --check docs/companion/aprs-live.js
+      - run: node --check docs/companion/aprs-gps.js
+      - name: Foreground GPS and fixed read-only API
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const G=require('./docs/companion/aprs-gps.js');
+          const L=require('./docs/companion/aprs-live.js');
+          const now=Date.parse('2026-12-09T01:00:00Z');
+          const p=(t,lat=0,acc=8)=>({timestamp:t,coords:{latitude:lat,longitude:0,accuracy:acc,speed:2,heading:45,altitude:100}});
+          const a=G.fix(p(now),now);
+          assert.equal(a.own.speed_kmh,7.2);
+          assert.equal(a.own.course_deg,45);
+          assert.throws(()=>G.fix(p(now,0,101),now));
+          assert.throws(()=>G.fix(p(now-31000),now));
+          assert.equal(G.append([a],G.fix(p(now+6000),now+6000),now+6000).length,1);
+          assert.equal(G.append([a],G.fix(p(now+6000,.001),now+6000),now+6000).length,2);
+          assert.equal(G.append([a],G.fix(p(now+61000),now+61000),now+61000).length,2);
+          assert.equal(G.append([a],G.fix(p(now+7*3600000),now+7*3600000),now+7*3600000).length,1);
+          let success,clear=0,fixes=0;
+          const g=G.controller({geo:{watchPosition:f=>{success=f;return 0},clearWatch:id=>{assert.equal(id,0);clear++}},onFix:()=>fixes++,onStatus:()=>{}});
+          g.start();assert.equal(g.isActive(),true);success(p(Date.now()));g.stop();success(p(Date.now()));
+          assert.equal(fixes,1);assert.equal(clear,1);assert.equal(g.isActive(),false);
+          (async()=>{
+            const calls=[];
+            const fetcher=async(path,opts)=>{calls.push(path);assert.equal(opts.method,'GET');assert.equal(opts.credentials,'same-origin');assert.equal(opts.redirect,'error');return new Response(JSON.stringify(path.includes('tracks')?{tracks:{}}:{stations:[]}),{headers:{'content-type':'application/json'}})};
+            const s=await L.snapshot(new AbortController().signal,fetcher);
+            assert.deepEqual(calls,L.PATHS);assert.deepEqual(s.stations,{stations:[]});
+            await assert.rejects(()=>L.read('/api/admin',undefined,fetcher));
+            await assert.rejects(()=>L.read(L.PATHS[0],undefined,async()=>new Response('denied',{status:401})));
+            await assert.rejects(()=>L.read(L.PATHS[0],undefined,async()=>new Response('<html>login</html>',{headers:{'content-type':'text/html'}})));
+            await assert.rejects(()=>L.read(L.PATHS[0],undefined,async()=>new Response('x'.repeat(4*1024*1024+1),{headers:{'content-type':'application/json'}})));
+            console.log('GPS lifecycle, bounded track and read-only snapshot tests PASS');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS

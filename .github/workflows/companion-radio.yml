@@ -1,0 +1,32 @@
+name: Companion radio console
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - 'tools/stock_cit_monitor.py'
+      - 'tools/companion_radio_capture.py'
+      - 'tests/*companion_radio*'
+      - '.github/workflows/companion-radio.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - 'tools/stock_cit_monitor.py'
+      - 'tools/companion_radio_capture.py'
+      - 'tests/*companion_radio*'
+      - '.github/workflows/companion-radio.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python tools/stock_cit_read.py --test && python tools/stock_cit_monitor.py --test && python tests/test_companion_radio.py
+      - run: python tools/companion_radio_capture.py --demo --count 3 --output "$RUNNER_TEMP/radio.json"
+      - run: node --check docs/companion/radio.js && node tests/companion_radio.cjs "$RUNNER_TEMP/radio.json"

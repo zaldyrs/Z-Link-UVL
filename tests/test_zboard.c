@@ -44,6 +44,36 @@ int main(void){
  m=(mock){0};o=ops(&m);o.identify=0;zboard_init(&b,&o);
  assert(!zboard_start(&b)&&b.error==ZBOARD_BAD_OPS&&!strchr(m.trace,'R'));
  zboard_init(&b,0);assert(!zboard_start(&b)&&b.cleanup_failed);
+ /* Minimal stage supports absent display and RF adapters; no peripheral init. */
+ m=(mock){0};o=ops(&m);o.display_init=0;o.display_stop=0;o.rx_init_muted=0;o.rx_stop=0;
+ zboard_init(&b,&o);assert(zboard_start_minimal(&b)&&b.state==ZBOARD_IDENTITY_READY);
+ assert(!strcmp(m.trace,"IVBV"));assert(!zboard_poll(&b));assert(zboard_poll_stage(&b));
+ assert(!zboard_enable_rx(&b)&&!strchr(m.trace,'R'));
+ assert(zboard_stop(&b)&&b.state==ZBOARD_IDLE&&!strchr(m.trace,'D')&&!strchr(m.trace,'r'));
+ /* Display-only build can stop without invoking RF initialization or shutdown. */
+ m=(mock){0};o=ops(&m);o.rx_init_muted=0;o.rx_stop=0;zboard_init(&b,&o);
+ assert(zboard_start_minimal(&b)&&zboard_enable_display(&b)&&b.state==ZBOARD_DISPLAY_READY);
+ assert(!zboard_poll(&b)&&zboard_poll_stage(&b)&&!strchr(m.trace,'R'));
+ assert(zboard_stop(&b)&&strchr(m.trace,'d')&&!strchr(m.trace,'r'));
+ /* Separate explicit progression permits RF only after identity/display. */
+ m=(mock){0};o=ops(&m);zboard_init(&b,&o);
+ assert(zboard_start_minimal(&b)&&!zboard_enable_rx(&b)&&!zboard_start(&b));
+ assert(zboard_enable_display(&b)&&!zboard_enable_display(&b)&&!strchr(m.trace,'R'));
+ assert(zboard_enable_rx(&b)&&zboard_poll(&b)&&b.state==ZBOARD_READY);
+ assert(zboard_stop(&b)&&!strcmp(m.trace,"IVBVVDVVRVVIrdV"));
+ /* Interlock loss between stages prevents peripheral init and latches fault. */
+ m=(mock){0};o=ops(&m);zboard_init(&b,&o);assert(zboard_start_minimal(&b));
+ m.inhibited=0;assert(!zboard_enable_display(&b)&&b.state==ZBOARD_FAULT&&!strchr(m.trace,'D'));
+ m=(mock){0};o=ops(&m);zboard_init(&b,&o);assert(zboard_start_minimal(&b)&&zboard_enable_display(&b));
+ m.inhibited=0;assert(!zboard_enable_rx(&b)&&b.state==ZBOARD_FAULT&&!strchr(m.trace,'R')&&strchr(m.trace,'d'));
+ m=(mock){0};o=ops(&m);zboard_init(&b,&o);assert(zboard_start_minimal(&b));
+ m.inhibited=0;assert(!zboard_poll_stage(&b)&&b.state==ZBOARD_FAULT&&!strchr(m.trace,'D'));
+ /* Missing shutdown callback prevents starting that peripheral. */
+ m=(mock){0};o=ops(&m);o.display_stop=0;zboard_init(&b,&o);assert(zboard_start_minimal(&b));
+ assert(!zboard_enable_display(&b)&&b.error==ZBOARD_BAD_OPS&&!strchr(m.trace,'D'));
+ m=(mock){0};o=ops(&m);o.rx_stop=0;zboard_init(&b,&o);assert(zboard_start_minimal(&b)&&zboard_enable_display(&b));
+ assert(!zboard_enable_rx(&b)&&b.error==ZBOARD_BAD_OPS&&!strchr(m.trace,'R'));
+ puts("staged identity/display/RX, missing adapters, skipped stages and inter-stage inhibit loss PASS");
  puts("normal startup/shutdown; 8 injected callback failures; 4 interlock losses; runtime loss; cleanup retry; missing adapters PASS");
  return 0;
 }
