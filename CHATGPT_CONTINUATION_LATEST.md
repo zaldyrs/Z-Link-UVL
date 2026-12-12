@@ -29,3 +29,7 @@ Host regression passed after adding configurable shortcuts, grid visibility, all
 ## Pre-flash review · NO_GO
 
 The MOD 0.5 preflight now accepts the small collector ZIP directly and flags duplicate stock copies. Repeated documentation-only runs produced identical manifests. No accessible stock set, verified patch, supported repackaging, updater candidate or proven physical recovery. Leave the radio in normal mode. No radio I/O performed.
+
+## Latest patch search · NO_GO
+
+MOD05_LOCATIONS.json records zero hits across 32 exact UI resource patterns. See MOD05_APPLICATION.md for scope. No verified application ranges or modified FIR. Baseline comparison matched. Four single-byte in-memory changes were rejected. The stock audit reproduced exactly. Local regression passed for 16 C programs and 60 Python tests. No on-device tests. Seek version-matched application symbols or a documented UI extension and supported packager before further patch work.

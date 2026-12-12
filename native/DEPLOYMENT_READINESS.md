@@ -17,3 +17,7 @@ After a future authorized deployment verify boot, firmware and resource versions
 ## Review ZIP input
 
 The same command accepts `--stock stock-30921-review.zip` from tools/collect_stock_30921.py. Only the four expected files at ZIP root are accepted. The checker verifies sizes and hashes in a temporary directory. Duplicate copies in a directory disqualify a clean inventory. A clean reference inventory cannot authorize installation. Never select this ZIP in CPS.
+
+## FIR comparison
+
+Run `python tools/mod05_locations.py stock-30921-review.zip` to reproduce MOD05_LOCATIONS.json. Optional `--candidate path.Fir` compares against the exact archived FIR. The tool reports changed bytes and contiguous runs for equal-sized inputs. The approved application range list is empty, so every difference is unapproved. Identical input is stock. Exit 1 means NO_GO, exit 2 means input error. There is no firmware export, signature verification, updater acceptance or hardware validation in this tool.

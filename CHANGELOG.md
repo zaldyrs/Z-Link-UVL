@@ -8,3 +8,4 @@
 - Added session PF assignments, tile visibility, fixed local time, GPS speed and true course, and recent APRS position history. Preserved the existing settings file format.
 - Fixed duplicate stock inventory handling and added direct offline verification of the four-file review ZIP.
 - Verified the four-file 3.09.21 stock ZIP, corrected the timestamp padding boundary and added deterministic in-memory historical resource checks. Deployment remains blocked.
+- Mapped decoded menu and image resource locations, checked 32 resource patterns against 3.09.21 and added a read-only FIR comparator. No executable patch location established.

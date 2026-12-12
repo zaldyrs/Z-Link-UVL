@@ -1,0 +1,71 @@
+{
+  "decision": "NO_GO",
+  "flash_allowed": false,
+  "stock_header": {
+    "executable_offset": null,
+    "file_size_delta": 2064,
+    "length_field": 988784,
+    "timestamp": "2026-09-21 15:32:18",
+    "version": "3.09.21"
+  },
+  "stock_sha256": "c502f9f2220d876cd7cfbb5a0184dc3a5f437c1aa5487dba9cc77a249c5ff4df",
+  "ui": {
+    "decoded_image_pixel_spans": {
+      "196": [
+        "0x252950",
+        "0x2562bc"
+      ],
+      "197": [
+        "0x2562d0",
+        "0x25add0"
+      ]
+    },
+    "decoded_language_slot_offsets": {
+      "APRS": "0x11e2",
+      "Bluetooth": "0x1222",
+      "Channel INFO": "0x1262",
+      "Channel Set": "0x1182",
+      "FM Radio": "0x11c2",
+      "GPS": "0x1202",
+      "Radio INFO": "0x1282",
+      "Radio Set": "0x11a2",
+      "Signal System": "0x1242"
+    },
+    "exact_fir_match_counts": {
+      "bitmap_header_196": 0,
+      "bitmap_header_197": 0,
+      "english_slot_sequence": 0,
+      "image_directory_196_197": 0,
+      "images_dat_address": 0,
+      "images_relative": 0,
+      "language_group_descriptor": 0,
+      "menu_dat_address": 0,
+      "menu_relative": 0,
+      "slot_0_ascii": 0,
+      "slot_0_padded": 0,
+      "slot_0_utf16le": 0,
+      "slot_1_ascii": 0,
+      "slot_1_padded": 0,
+      "slot_1_utf16le": 0,
+      "slot_2_ascii": 0,
+      "slot_2_padded": 0,
+      "slot_2_utf16le": 0,
+      "slot_3_padded": 0,
+      "slot_4_padded": 0,
+      "slot_5_ascii": 0,
+      "slot_5_padded": 0,
+      "slot_5_utf16le": 0,
+      "slot_6_ascii": 0,
+      "slot_6_padded": 0,
+      "slot_6_utf16le": 0,
+      "slot_7_ascii": 0,
+      "slot_7_padded": 0,
+      "slot_7_utf16le": 0,
+      "slot_8_ascii": 0,
+      "slot_8_padded": 0,
+      "slot_8_utf16le": 0
+    },
+    "slot_bytes": 32
+  },
+  "verified_application_ranges": []
+}

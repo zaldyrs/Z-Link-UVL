@@ -52,3 +52,11 @@ The GPS view applies TYT's 37 fixed offsets without DST. Supply GGA and RMC from
 ## Stock intake complete · 2026-12-12
 
 The supplied four-file review ZIP passed independent hash and size checks. The stock FIR reports 3.09.21 with length field 988784 and total 990848 bytes. Its application offset remains unknown. The audit reproduced the historical language change (44 decoded bytes, five records) and image change (2198 pixels, 400 records) separately. The font has four spans and three gaps. Preserve these exactly. No modified firmware was created.
+
+## Application patch search · 3.09.21
+
+The hash-matched language group at decoded offset 96 gives nine 32-byte English slots beginning at 0x1182 and ending before 0x12A2. The two prior image resources have decoded pixel spans [0x252950, 0x2562BC) and [0x2562D0, 0x25ADD0). These coordinates only apply to the respective decoded DAT buffers. They do not identify handlers, MCU addresses or FIR patch locations.
+
+MOD05_LOCATIONS.json records the result of comparing these actual resources against the full stock FIR. The 32 patterns cover the descriptor, padded slots, longer labels in ASCII and UTF-16LE, contiguous slots, bitmap headers, paired directory entries and little-endian sequences of relative offsets and DAT addresses. Zero literal matches. This does not exclude indexed or encoded references. No prior XOR or vector experiments were repeated. The CPS staging boundary (16) and file length delta (2064) remain unsuitable as application coordinates.
+
+The next useful input is a TYT 3.09.21 application build with matching symbols or a documented UI extension interface, plus a supported packager and integrity requirements. Verify mapping against the stock build before authorizing any byte changes.
