@@ -9,3 +9,4 @@
 - Fixed duplicate stock inventory handling and added direct offline verification of the four-file review ZIP.
 - Verified the four-file 3.09.21 stock ZIP, corrected the timestamp padding boundary and added deterministic in-memory historical resource checks. Deployment remains blocked.
 - Mapped decoded menu and image resource locations, checked 32 resource patterns against 3.09.21 and added a read-only FIR comparator. No executable patch location established.
+- Verified the original 3.09.21 package with an independent pinned verifier and four negative controls. The application patch location remains unresolved.

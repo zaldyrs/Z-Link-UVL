@@ -21,3 +21,5 @@ The same command accepts `--stock stock-30921-review.zip` from tools/collect_sto
 ## FIR comparison
 
 Run `python tools/mod05_locations.py stock-30921-review.zip` to reproduce MOD05_LOCATIONS.json. Optional `--candidate path.Fir` compares against the exact archived FIR. The tool reports changed bytes and contiguous runs for equal-sized inputs. The approved application range list is empty, so every difference is unapproved. Identical input is stock. Exit 1 means NO_GO, exit 2 means input error. There is no firmware export, signature verification, updater acceptance or hardware validation in this tool.
+
+Stock package integrity passed a separate offline check recorded in MOD05_INTEGRITY.json. The external catalog excludes this firmware version. See FIR_ACCEPTANCE_RESEARCH.md. The deployment decision remains NO_GO.

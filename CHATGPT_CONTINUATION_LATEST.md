@@ -33,3 +33,7 @@ The MOD 0.5 preflight now accepts the small collector ZIP directly and flags dup
 ## Latest patch search · NO_GO
 
 MOD05_LOCATIONS.json records zero hits across 32 exact UI resource patterns. See MOD05_APPLICATION.md for scope. No verified application ranges or modified FIR. Baseline comparison matched. Four single-byte in-memory changes were rejected. The stock audit reproduced exactly. Local regression passed for 16 C programs and 60 Python tests. No on-device tests. Seek version-matched application symbols or a documented UI extension and supported packager before further patch work.
+
+## Latest integrity milestone · 2026-12-12
+
+Read native/FIR_ACCEPTANCE_RESEARCH.md and native/MOD05_INTEGRITY.json. An independent stock integrity check now passes. Four altered copies failed validation in memory. Repeating the earlier failed integrity experiments is unnecessary. The missing evidence remains an exact 3.09.21 application mapping and supported packaging plus physical recovery. The previously reviewed September CPS alone does not resolve those dependencies. No radio access, candidate or flash approval.

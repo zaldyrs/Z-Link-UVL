@@ -60,3 +60,7 @@ The hash-matched language group at decoded offset 96 gives nine 32-byte English 
 MOD05_LOCATIONS.json records the result of comparing these actual resources against the full stock FIR. The 32 patterns cover the descriptor, padded slots, longer labels in ASCII and UTF-16LE, contiguous slots, bitmap headers, paired directory entries and little-endian sequences of relative offsets and DAT addresses. Zero literal matches. This does not exclude indexed or encoded references. No prior XOR or vector experiments were repeated. The CPS staging boundary (16) and file length delta (2064) remain unsuitable as application coordinates.
 
 The next useful input is a TYT 3.09.21 application build with matching symbols or a documented UI extension interface, plus a supported packager and integrity requirements. Verify mapping against the stock build before authorizing any byte changes.
+
+## Package versus application
+
+The independent 3.09.21 integrity check validates the outer stock package. The updater consumes an existing file. Neither result identifies a UI routine, a link address, or a supported route from modified application to installable file. No approved executable ranges were added.

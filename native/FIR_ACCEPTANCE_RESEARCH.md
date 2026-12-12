@@ -28,3 +28,15 @@ July SYS_CONFIG.ini batch update has WRITE_SN=true and VERSION_CHECK=false: do n
 4. Build board-specific startup, verified pin HAL and receive-only test image; prove no transmit enable.
 5. Only then generate a supported image and review preflight results.
 The previously verified COM13 normal mode and COM16 bootloader enumeration are not proof of rollback or application flash access. No firmware written. NO-GO.
+
+## 2026-12-12 · Independent check of the 3.09.21 stock package
+
+The historical failed arithmetic model in FIR_STAGING_V0250.md remains a negative result for that model. An independent [73Kit verifier](https://github.com/erkanercan/73kit/blob/b11d04fbdd1cd4612b6d02c147bf490a8688de58/modules/update-package/package-integrity.ts) now provides a successful check of the exact stock container. See MOD05_INTEGRITY.json for pinned file hashes. The unchanged 990848-byte file passed. One-bit changes to four separate in-memory copies failed. No changed files were exported.
+
+The [release catalog](https://github.com/erkanercan/73kit/blob/b11d04fbdd1cd4612b6d02c147bf490a8688de58/data/update-catalog/uvl15w.json) has one firmware entry, 3.7.23. Its Image 1.01.00 resource matches our baseline, but its firmware does not. The [transfer evidence](https://github.com/erkanercan/73kit/blob/b11d04fbdd1cd4612b6d02c147bf490a8688de58/docs/research/firmware-flash-language-update-research.md) concerns updating with an existing package. It provides no mapping of 3.09.21 executable functions. A passing package check establishes neither authorship nor bootloader acceptance. No extension to the catalog or update software was made.
+
+To reproduce locally use Node 24 and a separate checkout of erkanercan/73kit at the revision above. Supply the unmodified stock FIR from the review archive. No third-party setup scripts are required.
+
+    node tools/mod05_integrity.mjs PATH_TO_73KIT "PATH_TO_STOCK_FILE.Fir"
+
+The script checks both third-party file digests before loading the isolated verifier. Node may warn that type stripping is experimental. Exit 1 accompanies the completed NO_GO report. Exit 2 means the check failed. This tool has no radio transport or firmware output.

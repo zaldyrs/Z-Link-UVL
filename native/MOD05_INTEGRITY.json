@@ -1,0 +1,24 @@
+{
+  "source": "erkanercan/73kit",
+  "revision": "b11d04fbdd1cd4612b6d02c147bf490a8688de58",
+  "verifier_sha256": "86637fd58fd00a6a6699d59ac2de2d456d007e18b8a77683e0f416789a8e3d12",
+  "catalog_sha256": "943ceeff42a524b9cb4066c4528edc6bd463279d734555652e6af64f3ff55cdf",
+  "stock_sha256": "c502f9f2220d876cd7cfbb5a0184dc3a5f437c1aa5487dba9cc77a249c5ff4df",
+  "stock_bytes": 990848,
+  "stock_integrity_passed": true,
+  "rejected_single_bit_changes_at_file_offsets": [
+    0,
+    16,
+    2064,
+    990847
+  ],
+  "catalog_firmware_versions": [
+    "3.7.23"
+  ],
+  "stock_catalog_entry": false,
+  "application_patch_location": null,
+  "modified_firmware_generated": false,
+  "physical_recovery_verified": false,
+  "flash_allowed": false,
+  "decision": "NO_GO"
+}
