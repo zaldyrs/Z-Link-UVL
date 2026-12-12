@@ -40,3 +40,16 @@ To reproduce locally use Node 24 and a separate checkout of erkanercan/73kit at 
     node tools/mod05_integrity.mjs PATH_TO_73KIT "PATH_TO_STOCK_FILE.Fir"
 
 The script checks both third-party file digests before loading the isolated verifier. Node may warn that type stripping is experimental. Exit 1 accompanies the completed NO_GO report. Exit 2 means the check failed. This tool has no radio transport or firmware output.
+
+## Full catalog validation · 2026-12-12
+
+Ran the unmodified 73Kit validateUpdatePackage function from modules/update-package/index.ts at b11d04fbdd1cd4612b6d02c147bf490a8688de58 with default options in Node 24 against the four 3.09.21 reference files. No updater connection was created.
+
+| File | Result |
+|---|---|
+| Original 3.09.21 FIR | unknown-package |
+| Font 1.00.03 | unknown-package |
+| Language 1.01.20 | unknown-package |
+| Image 1.01.00 | image-1.01.00, beta |
+
+The earlier integrity check and this catalog check answer different questions. Unknown-package reflects absence of an approved file hash in that project. It is no indication that TYT CPS rejects the stock file. The image match is no basis to update this unit. Source review of modules/uvl15w-updater/index.ts confirms the transfer path consumes an existing container after its 16-byte prefix and prepares transport blocks. It supplies no application symbol map or build-to-FIR packaging step. Do not reinterpret that boundary as the menu entry point. See TYT_APPLICATION_REQUEST.md for the outstanding vendor questions.

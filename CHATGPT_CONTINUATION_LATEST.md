@@ -37,3 +37,7 @@ MOD05_LOCATIONS.json records zero hits across 32 exact UI resource patterns. See
 ## Latest integrity milestone · 2026-12-12
 
 Read native/FIR_ACCEPTANCE_RESEARCH.md and native/MOD05_INTEGRITY.json. An independent stock integrity check now passes. Four altered copies failed validation in memory. Repeating the earlier failed integrity experiments is unnecessary. The missing evidence remains an exact 3.09.21 application mapping and supported packaging plus physical recovery. The previously reviewed September CPS alone does not resolve those dependencies. No radio access, candidate or flash approval.
+
+## Full updater catalog check
+
+The 73Kit parser rejected the original FIR, font and language as unknown-package. Only the image was catalogued. See FIR_ACCEPTANCE_RESEARCH.md. The separate internal integrity result still stands. No application patch point or generated FIR. TYT_APPLICATION_REQUEST.md is an unsent vendor inquiry. Do not retest the same inputs without new evidence.
