@@ -7,3 +7,9 @@ Continue on dev/mod05-stock-native from the latest commit. Preserve the 3.09.21 
 3. Local regression passed for 16 C programs under UBSan and 53 Python unittest cases, including observer, CI-T simulation, codeplug, identity and recovery checks. The July documentation report reproduced byte for byte. Tests used synthetic fixtures and archived data.
 4. Operator reports cover earlier language resources through MOD 0.3. MOD 0.4B remains offline. No MOD 0.5 hardware acceptance.
 5. Next obtain the original December archive or matching extracted 3.09.21 set and rerun native/DEPLOYMENT_READINESS.md. Seek a documented executable, application ABI and packaging path. Avoid repeated failed decoding attempts. Stock hashes alone cannot clear the gate. NO_GO.
+
+## Alternate factory source confirmed in historical records
+
+RECOVERY_BASELINE_V0228.md identifies 20261203161545_3690.zip as another source for all four exact 3.09.21 files. The 32 MiB transfer limit prevented a fresh comparison of this upload. The 0096 Bluetooth package is separate. The 1346 ZIP passed CRC and contains activation and language instructions only.
+
+From the folder containing the December 3 archive and the standalone script, run `py collect_stock_30921.py`. Upload stock-30921-review.zip for offline verification. The collector reads nested ZIPs, checks all four hashes and excludes other versions and programs. Synthetic nested ZIP tests passed on Linux. Actual package and Windows execution remain unverified. No flash authorization.
