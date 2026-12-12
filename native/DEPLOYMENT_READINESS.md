@@ -25,3 +25,5 @@ Run `python tools/mod05_locations.py stock-30921-review.zip` to reproduce MOD05_
 Stock package integrity passed a separate offline check recorded in MOD05_INTEGRITY.json. The external catalog excludes this firmware version. See FIR_ACCEPTANCE_RESEARCH.md. The deployment decision remains NO_GO.
 
 Two local engineering links produced identical synthetic ELFs with 47592 text bytes, 80 data bytes and 27672 BSS bytes. These totals exclude physical drivers, stack, heap and satellite buffers. They do not establish free space in the stock application. The new emulated display check passed. No verified executable range, stock integration, supported repackage or rollback evidence was added.
+
+The application-only library passed a host versus emulated ARM comparison of 24 synthetic frames, including channel 1000 and zone navigation. The test uses caller-owned mock data and synthetic addresses. Neither a vendor-linked executable nor a compatible updater file has been generated. No change to release authorization.

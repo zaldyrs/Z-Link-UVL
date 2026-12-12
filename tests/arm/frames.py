@@ -7,8 +7,8 @@ from unicorn.arm_const import UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_R0, UC_AR
 
 size = 240*320*2
 reference = Path(sys.argv[2]).read_bytes()
-if len(reference) != 20*size:
-    raise ValueError("Expected 20 host frames")
+if len(reference) != 24*size:
+    raise ValueError("Expected 24 host frames")
 cpu = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
 # Only the engineering linker script's artificial code and data windows.
 cpu.mem_map(0x10000000, 2*1024*1024)
@@ -20,7 +20,7 @@ with open(sys.argv[1], "rb") as f:
             cpu.mem_write(segment["p_vaddr"], segment.data())
     entry = elf.get_section_by_name(".symtab").get_symbol_by_name("review_frame")[0]["st_value"]
 stop = 0x101ffff0
-for i in range(20):
+for i in range(24):
     cpu.reg_write(UC_ARM_REG_SP, 0x30080000)
     cpu.reg_write(UC_ARM_REG_LR, stop | 1)
     cpu.reg_write(UC_ARM_REG_R0, i)
@@ -35,4 +35,4 @@ for i in range(20):
     if frame != expected:
         diff = [j//2 for j in range(0,size,2) if frame[j:j+2] != expected[j:j+2]]
         raise ValueError(f"Frame {i}: {len(diff)} different pixels, first at {diff[0]%240},{diff[0]//240}")
-print("PASS 20 host/ARM RGB565 frames, 1536000 pixels")
+print("PASS 24 host/ARM RGB565 frames, 1843200 pixels")

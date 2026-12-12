@@ -45,3 +45,7 @@ The 73Kit parser rejected the original FIR, font and language as unknown-package
 ## Latest · ARM display correction and container comparison
 
 The reduced C runtime defect was reproduced against 6a14114 and fixed. Twenty synthetic host and emulated ARM frames matched, 16 host C programs and 61 Python cases passed, and the original stock audit and integrity reports reproduced exactly. The repeated sector starting at file offset 0x610 also occurs five times beyond the length split. It supplies no approved patch space. See FIR_STRUCTURE_V0248.md and MOD05_APPLICATION.md. No further stock upload needed. Application mapping, supported package generation and physical rollback still block deployment.
+
+## Latest · Stock interface and application-only link
+
+The read-only zstock interface connects the nine-item menu to the 1000-slot factory stream. Radio returns control to the owner. Tests covered both layouts, group wraparound, failed reads and unchanged input. The synthetic ARM test now links libzlink_ui_review.a directly. Two GCC 14.2.1 builds matched. All 24 frame comparisons, 17 C programs and 61 Python cases passed locally. See MOD05_APPLICATION.md. No stock patch point has been established. Do not flash the archive, the ELF or the stock review ZIP.

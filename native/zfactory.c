@@ -32,18 +32,21 @@ int zfactory_page_read(const ztyt_stream*s,unsigned kind,unsigned group,unsigned
 }
 void zfactory_draw(const zfactory_page*p,const zui_canvas*c,unsigned daylight){
  if(!p||!c||!c->text||!c->rect)return;
- uint16_t bg=daylight?0xffff:0x08a4,fg=daylight?0x1106:0xefbf,accent=daylight?0x03f3:0x46de;
+ uint16_t bg=daylight?0xffff:0x0062,fg=daylight?0x1106:0xffff,accent=daylight?0x03f3:0x1e35;
  c->rect(c->ctx,0,0,240,320,bg);
  char line[40];
- snprintf(line,sizeof line,"%s %u-%u/%u",p->kind==1?"ZONE":p->kind==2?"SCAN LIST":"MEMORY",(unsigned)p->first,(unsigned)p->first+7,(unsigned)p->total);
+ if(p->kind)snprintf(line,sizeof line,"%s %u   %u-%u/%u",p->kind==1?"ZONE":"SCAN LIST",
+  (unsigned)p->group+1,(unsigned)p->first+1,(unsigned)p->first+8,(unsigned)p->total);
+ else snprintf(line,sizeof line,"MEMORY %u-%u/%u",(unsigned)p->first+1,(unsigned)p->first+8,(unsigned)p->total);
  c->text(c->ctx,8,8,line,accent,1);
  static const char*const mode[]={"FM","NFM","AM","NAM"};
  for(unsigned i=0;i<ZFACTORY_PAGE_ROWS;i++){
   int y=32+31*(int)i;
   if(!p->present[i]){c->text(c->ctx,8,y,"EMPTY",fg,1);continue;}
   const zfactory_channel*r=&p->rows[i];
-  snprintf(line,sizeof line,"%03u %lu.%06lu %s",(unsigned)r->channel,(unsigned long)(r->rx.hz/1000000u),(unsigned long)(r->rx.hz%1000000u),(unsigned)r->rx.mode<4?mode[r->rx.mode]:"?");
+  snprintf(line,sizeof line,"%03u %lu.%06lu %s",(unsigned)r->channel+1,(unsigned long)(r->rx.hz/1000000u),(unsigned long)(r->rx.hz%1000000u),(unsigned)r->rx.mode<4?mode[r->rx.mode]:"?");
   c->text(c->ctx,8,y,line,accent,1);c->text(c->ctx,8,y+12,r->name,fg,1);
  }
- c->text(c->ctx,8,300,"FACTORY READ ONLY",fg,1);
+ c->text(c->ctx,8,282,p->kind?"READ ONLY  U/D PAGE  L/R GROUP":"READ ONLY  U/D PAGE",fg,1);
+ c->text(c->ctx,8,300,p->kind==1?"BACK   SELECT SCAN LIST":p->kind==2?"BACK   SELECT MEMORY":"BACK   SELECT ZONES",accent,1);
 }
