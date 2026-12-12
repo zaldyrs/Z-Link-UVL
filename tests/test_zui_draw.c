@@ -4,7 +4,7 @@
 typedef struct {unsigned rects,texts,station;int gps_error;} capture;
 static void rect(void*v,int x,int y,int w,int h,uint16_t c){
  capture*d=v;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=240&&y+h<=320);d->rects++;
- if(w==5&&h==5&&c==0x56d2){assert(x==118&&y<143);d->station++;}
+ if(w==5&&h==5&&c==0x47ab){assert(x==118&&y<143);d->station++;}
 }
 static void text(void*v,int x,int y,const char*s,uint16_t c,unsigned scale){
  capture*d=v;(void)c;assert(x>=0&&x<240&&y>=0&&y<320&&s&&scale);d->texts++;

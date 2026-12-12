@@ -5,8 +5,12 @@ static void home(zui_state*s){s->screen=ZUI_HOME;s->notice=ZUI_NOTICE_NONE;}
 static int sat_available(const zsat_service_db*d,uint64_t now){
  zsat_service v;return d&&zsat_service_get(d,0,now,&v);
 }
+int zui_pass_matches(const zui_state*s,const zsat_service_db*d,uint32_t i,uint64_t now){
+ zsat_service v;
+ return s&&zsat_service_get(d,i,now,&v)&&(!s->filter||s->filter==v.mode);
+}
 static void sat_list(zui_state*s,const zsat_service_db*d,uint64_t now){
- s->screen=ZUI_SAT_LIST;s->selected=0;
+ s->screen=ZUI_SAT_LIST;s->selected=0;s->filter=0;
  s->notice=sat_available(d,now)?ZUI_NOTICE_NONE:(d&&d->services?ZUI_NOTICE_STALE:ZUI_NOTICE_NO_DATA);
 }
 static void select_menu(zui_state*s,const zsat_service_db*d,uint64_t now){
@@ -43,9 +47,18 @@ void zui_key_event(zui_state*s,zui_key k,const zsat_service_db*d,uint64_t now){
   break;
  case ZUI_SAT_LIST:
   if(!sat_available(d,now)){s->notice=d&&d->services?ZUI_NOTICE_STALE:ZUI_NOTICE_NO_DATA;break;}
-  if(s->selected>=d->nav.count)s->selected=0;
-  if(k==ZKEY_UP&&s->selected)s->selected--;
-  if(k==ZKEY_DOWN&&s->selected+1<d->nav.count)s->selected++;
+  if(k==ZKEY_LEFT||k==ZKEY_RIGHT){
+   s->filter=(s->filter+(k==ZKEY_LEFT?2:1))%3;
+   s->selected=0;
+  }
+  while(s->selected<d->nav.count&&!zui_pass_matches(s,d,s->selected,now))s->selected++;
+  if(s->selected>=d->nav.count){s->notice=ZUI_NOTICE_NO_DATA;break;}
+  if(k==ZKEY_UP||k==ZKEY_DOWN){
+   int step=k==ZKEY_DOWN?1:-1;
+   for(int i=(int)s->selected+step;i>=0&&(uint32_t)i<d->nav.count;i+=step){
+    if(zui_pass_matches(s,d,i,now)){s->selected=(uint32_t)i;break;}
+   }
+  }
   if(k==ZKEY_SELECT)s->screen=ZUI_SAT_TRACK;
   s->notice=ZUI_NOTICE_NONE;break;
  case ZUI_SETTINGS:

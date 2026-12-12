@@ -1,0 +1,35 @@
+{
+  "application_candidate": null,
+  "baseline": "3.09.21",
+  "decision": "NO_GO",
+  "documents": "matched",
+  "expected_document_sha256": "5ee64c169a571b11136b6fcd9495b637be1ae58862026e83c00bd6adc1f2c949",
+  "factory_reference_only": "3.12.09",
+  "flash_allowed": false,
+  "hardware": "2.05.00",
+  "mod": "0.5",
+  "model": "TYT UVL-15W",
+  "recovery_proven": false,
+  "reference_files": {
+    "Font 1.00.03.DAT": {
+      "sha256": "4ad8ca79024d131ffb23acc28bb6bfe09f30b17abce1940001cd369a82a5c99f",
+      "size": 6462595
+    },
+    "Image 1.01.00.DAT": {
+      "sha256": "0164e952aca45c345f152936fd57b54744be5aff78f6ef0b9ec5f63c2abbb5d2",
+      "size": 7139209
+    },
+    "Language 1.01.20.DAT": {
+      "sha256": "9d5f52f2b8514caaa1c84f8027878c78e253f71aeb9fafe1818c43101358d40c",
+      "size": 451990
+    },
+    "UVL-15W(R) 3.9.21 2026-09-21 15.32.16.Fir": {
+      "sha256": "c502f9f2220d876cd7cfbb5a0184dc3a5f437c1aa5487dba9cc77a249c5ff4df",
+      "size": 990848
+    }
+  },
+  "stock": null,
+  "stock_set_clean": false,
+  "unexpected_resources": [],
+  "verified_patch_ranges": []
+}

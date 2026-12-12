@@ -11,6 +11,10 @@ on:
       - 'native/zsat_service.h'
       - 'tools/zsat_services.py'
       - 'tests/test_zsat_services.py'
+      - 'tools/mod05_config.py'
+      - 'tools/mod05_readiness.py'
+      - 'tests/test_mod05_config.py'
+      - 'tests/test_zsat_ui.c'
       - 'native/zui.c'
       - 'native/zui.h'
       - 'tests/test_zui.c'
@@ -46,6 +50,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tests/test_mod05_config.py
+      - name: Test satellite UI
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Inative native/{zapp,zui,zui_draw,zfb,zsat_reader,zsat_navigation,zsat_service,zgps,zaprs,zchannel}.c tests/test_zsat_ui.c -lm -o /tmp/test_zsat_ui
+          /tmp/test_zsat_ui
       - run: python3 tests/test_zsat_navigation.py
       - run: python3 tests/test_zsat_services.py
       - name: Test native UI controller

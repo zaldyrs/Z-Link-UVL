@@ -13,5 +13,6 @@ typedef struct {
  * Caller supplies trusted reception time. A valid no-fix sentence clears output.
  * Return 1 for accepted GGA, 0 for malformed/unsupported sentence (output cleared). */
 int zgps_decode_gga(const char *sentence,size_t len,uint64_t received_utc,zgps_fix*out);
+int zgps_grid(int32_t lat,int32_t lon,char out[7]);
 int zgps_fresh(const zgps_fix*f,uint64_t now,uint32_t max_age_seconds);
 #endif

@@ -11,7 +11,7 @@ static void rect(void*v,int x,int y,int w,int h,uint16_t col){
  capture*c=v;(void)col;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=240&&y+h<=320);c->rects++;
 }
 static void text(void*v,int x,int y,const char*s,uint16_t col,unsigned scale){
- capture*c=v;(void)col;assert(x>=0&&x<240&&y>=0&&y<320&&scale&&s);c->texts++;
+ capture*c=v;(void)col;assert(x>=0&&y>=0&&scale&&s&&x+strlen(s)*6*scale<=240&&y+7*scale<=320);c->texts++;
  if(!strcmp(s,"145.500000"))c->freq++;
  if(!strcmp(s,"NO GPS FIX"))c->no_gps++;
  if(!strcmp(s,"N0CALL-7"))c->station++;
@@ -19,7 +19,40 @@ static void text(void*v,int x,int y,const char*s,uint16_t col,unsigned scale){
 static void addr(uint8_t*p,const char*s,unsigned ssid,unsigned end){
  size_t n=strlen(s);for(unsigned i=0;i<6;i++)p[i]=(uint8_t)((i<n?s[i]:' ')<<1);p[6]=(uint8_t)(0x60|(ssid<<1)|end);
 }
+static void navigation(void){
+ zapp_init(&a);
+ char grid[7];
+ assert(zgps_grid(0,0,grid)&&!strcmp(grid,"JJ00AA"));
+ assert(zgps_grid(-90000000,-180000000,grid)&&!strcmp(grid,"AA00AA"));
+ assert(zgps_grid(90000000,180000000,grid)&&!strcmp(grid,"RR99XX"));
+ assert(!zgps_grid(90000001,0,grid)&&!grid[0]);
+ zchannel ch={145500000,0,0,1,1,"SKIP"};
+ assert(zchannel_save(&a.channels,199,&ch)&&zchannel_save(&a.channels,12,&ch));
+ zchannel_db before=a.channels;
+ zapp_key(&a,ZKEY_MENU);zapp_key(&a,ZKEY_RIGHT);zapp_key(&a,ZKEY_SELECT);
+ assert(a.ui.channel==12);
+ zapp_key(&a,ZKEY_UP);assert(a.ui.channel==199);
+ zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==ZUI_HOME&&a.radio.memory[0]==199);
+ assert(a.radio.mode[0]&&!memcmp(&before,&a.channels,sizeof before));
+ a.stations.count=2;zapp_key(&a,ZKEY_PF2);zapp_key(&a,ZKEY_LEFT);
+ assert(a.ui.station==1);zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==ZUI_RADAR);
+ zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==ZUI_APRS&&a.ui.station==1);
+ int16_t samples[]={-100,-70,-90};
+ assert(zapp_sweep(&a,145000000,12500,samples,3));
+ assert(!zapp_sweep(&a,UINT32_MAX,1,samples,3)&&a.bins==3);
+ a.ui.screen=ZUI_SPECTRUM;zapp_key(&a,ZKEY_RIGHT);assert(a.cursor==1);
+ capture log={0};zui_canvas canvas={&log,rect,text};
+ zsync_rx rx={.active=1,.received=5,.total=10};a.sync=&rx;
+ const zui_screen screens[]={ZUI_HOME,ZUI_MEMORY,ZUI_SAT_LIST,ZUI_APRS,ZUI_RADAR,ZUI_GPS,ZUI_SPECTRUM,ZUI_SYNC,ZUI_SETTINGS};
+ for(int theme=0;theme<2;theme++)for(unsigned i=0;i<9;i++){
+  a.ui.daylight=theme;a.ui.menu=i;zapp_key(&a,ZKEY_MENU);zapp_draw(&a,&canvas);
+  zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==screens[i]);zapp_draw(&a,&canvas);
+  zapp_key(&a,ZKEY_PTT);assert(a.ui.notice==ZUI_NOTICE_RX_ONLY);
+ }
+ assert(zapp_sweep(&a,0,0,NULL,0)&&!a.bins);
+}
 int main(void){
+ navigation();
  zapp_init(&a);assert(!a.clock_valid&&a.ui.screen==ZUI_HOME);
  zchannel ch={145500000,0,0,1,0,"TEST"};
  assert(zchannel_save(&a.channels,0,&ch)&&zradio_set_vfo(&a.radio,0,&ch));
@@ -33,6 +66,7 @@ int main(void){
  unsigned cs=0;for(const char*p=body;*p;p++)cs^=(unsigned char)*p;
  char nmea[100];int n=snprintf(nmea,sizeof(nmea),"$%s*%02X",body,cs);
  assert(n>0&&zapp_gps(&a,nmea,(size_t)n)&&a.gps.valid);
+ a.ui.screen=ZUI_GPS;zapp_draw(&a,&canvas);
  uint8_t frame[64]={0};addr(frame,"APRS",0,0);addr(frame+7,"N0CALL",7,1);
  frame[14]=3;frame[15]=0xf0;const char*msg="!0630.00S/10649.00E>";
  memcpy(frame+16,msg,strlen(msg));assert(zapp_aprs(&a,frame,16+strlen(msg))&&a.stations.count==1);

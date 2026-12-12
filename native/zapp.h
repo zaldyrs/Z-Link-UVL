@@ -2,6 +2,7 @@
 #define ZAPP_H
 #include "zui_draw.h"
 #include "zgps.h"
+#include "zsync.h"
 #include "zchannel.h"
 typedef enum {ZAPP_RX_NONE,ZAPP_RX_WAIT,ZAPP_RX_LIVE,ZAPP_RX_UNSUPPORTED,ZAPP_RX_FAULT} zapp_rx_state;
 typedef struct {
@@ -10,6 +11,11 @@ typedef struct {
 } zapp_rx_view;
 typedef struct {
  zapp_rx_view rx;
+ /* Borrowed read-only snapshots. Caller must keep these stable through draw. */
+ const zsync_rx *sync;
+ const int16_t *levels;
+ uint32_t low_hz,step_hz;
+ uint8_t bins,cursor,battery_known,battery_percent,bt_known,bt_connected;
  zui_state ui;
  zradio_state radio;
  zchannel_db channels;
@@ -22,6 +28,8 @@ typedef struct {
 } zapp;
 /* Caller owns application memory, canvas callbacks and immutable satellite buffers.
  * No RF, serial, flash or device-specific operations. */
+/* Set one complete sweep, or clear it with a null pointer and zero count. */
+int zapp_sweep(zapp*,uint32_t low,uint32_t step,const int16_t*dbm,size_t count);
 void zapp_init(zapp*a);
 void zapp_tick(zapp*a,uint64_t now);
 int zapp_gps(zapp*a,const char*sentence,size_t len);

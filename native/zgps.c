@@ -64,3 +64,18 @@ int zgps_decode_gga(const char*s,size_t n,uint64_t received,zgps_fix*out){
  a.utc_ms_of_day=(h*3600u+m*60u)*1000u+(uint32_t)sec;a.hdop_centi=(uint16_t)hdop;a.valid=1;*out=a;return 1;
 }
 int zgps_fresh(const zgps_fix*f,uint64_t now,uint32_t age){return f&&f->valid&&now>=f->received_utc&&now-f->received_utc<=age;}
+
+/* Six-character Maidenhead locator. Clamp exact upper endpoints into the last cell. */
+int zgps_grid(int32_t lat,int32_t lon,char out[7]){
+ if(!out)return 0;
+ out[0]=0;
+ if(lat< -90000000||lat>90000000||lon< -180000000||lon>180000000)return 0;
+ unsigned x=(unsigned)((lon+180000000LL)*12/1000000);
+ unsigned y=(unsigned)((lat+90000000LL)*24/1000000);
+ if(x==4320)x--;
+ if(y==4320)y--;
+ out[0]='A'+x/240;out[1]='A'+y/240;
+ out[2]='0'+x/24%10;out[3]='0'+y/24%10;
+ out[4]='A'+x%24;out[5]='A'+y%24;out[6]=0;
+ return 1;
+}

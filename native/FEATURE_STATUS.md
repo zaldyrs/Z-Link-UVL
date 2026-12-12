@@ -1,0 +1,17 @@
+# MOD 0.5 feature status · 2026-12-12
+
+All rows describe portable software. No MOD 0.5 feature has been physically validated.
+
+| Function | Implemented on host | Pending integration or development |
+|---|---|---|
+| Radio | Dual A/B, VFO/MR, bandwidth, RX status, optional battery and BT | Stock control, TX indication, tones, power and native display |
+| Memory | Browse and select 200 host slots, independent 1000-slot factory reader | Native edit/search, group and scan-list UI |
+| Satellite | All/FM/APRS list, pass times, elevation, sky marker, Doppler RX preview, TX and tone labels, expiry | Live observer changes, manual entry, native synchronization |
+| APRS | AX.25 position decoding, station browsing, age, coordinates, distance and bearing | Packet log, paths, native settings and beacon controls |
+| Radar | North-up range, station selection and detail | Position history, native packet feed |
+| GPS | GGA fix, coordinates, satellites, altitude, UTC, grid | Speed, course, local time, satellite geometry |
+| Spectrum | Snapshot of up to 112 RSSI samples, step, peak and cursor | Native sweep control, range editing and monitor selection |
+| Bluetooth Sync | Connection input, transfer progress, staged status, pass expiry | Verified BLE and USB transport, database versions and activation |
+| Settings | Session theme, host version, offline configuration preview | Native settings adapter, verified layout 2 mask and shortcuts |
+
+The RGB565 renderer and abstract keypad exercise all nine routes. Stock fonts, LCD timings, firmware resource compatibility and physical key behavior remain unverified.

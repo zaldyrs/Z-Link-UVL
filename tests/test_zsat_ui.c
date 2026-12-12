@@ -22,7 +22,7 @@ static void fixture(void){
  w32(service+20,crc(service+32,32));
 }
 typedef struct{int preview,nominal,ended,waiting,no_data,pass,marker;} log_t;
-static void rect(void*v,int x,int y,int w,int h,uint16_t color){log_t*l=v;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=240&&y+h<=320);if(w==7&&h==7&&color==0x56d2)l->marker++;}
+static void rect(void*v,int x,int y,int w,int h,uint16_t color){log_t*l=v;assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=240&&y+h<=320);if(w==7&&h==7&&color==0x47ab)l->marker++;}
 static void text(void*v,int x,int y,const char*s,uint16_t color,unsigned scale){log_t*l=v;(void)color;assert(x>=0&&y>=0&&scale>0&&x+(int)(strlen(s)*6*scale)<=240&&y+(int)(7*scale)<=320);
  if(!strcmp(s,"PREVIEW ONLY - NO AUTO TUNE"))l->preview++;
  if(!strcmp(s,"NOMINAL RX MHZ"))l->nominal++;
@@ -38,6 +38,13 @@ static void render_check(void){
 int main(void){
  fixture();zapp_init(&a);zapp_tick(&a,150);assert(zapp_satellite(&a,track,sizeof track,service,sizeof service));
  a.ui.screen=ZUI_SAT_LIST;log_t l={0};zui_canvas c={&l,rect,text};zapp_draw(&a,&c);assert(l.pass==1);
+ zapp_key(&a,ZKEY_RIGHT);assert(a.ui.filter==1&&a.ui.selected==0);
+ zapp_key(&a,ZKEY_RIGHT);assert(a.ui.filter==2&&a.ui.notice==ZUI_NOTICE_NO_DATA);
+ zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==ZUI_SAT_LIST);render_check();
+ zapp_key(&a,ZKEY_LEFT);assert(a.ui.selected==0&&a.ui.notice==ZUI_NOTICE_NONE);
+ zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==ZUI_SAT_TRACK);
+ assert(zapp_satellite(&a,track,sizeof track,service,sizeof service));
+ assert(a.ui.screen==ZUI_SAT_LIST&&!a.ui.filter);
  render_check();zapp_key(&a,ZKEY_SELECT);assert(a.ui.screen==ZUI_SAT_TRACK);
  l=(log_t){0};zapp_draw(&a,&c);assert(l.waiting&&l.nominal&&l.preview&&!l.marker);
  zapp_tick(&a,250);l=(log_t){0};zapp_draw(&a,&c);assert(l.marker&&l.preview&&!l.nominal);render_check();

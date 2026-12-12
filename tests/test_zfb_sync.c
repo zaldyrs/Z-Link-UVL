@@ -14,7 +14,7 @@ int main(void){
  zchannel c={145500000,0,0,1,0,"TEST"};assert(zradio_set_vfo(&app.radio,0,&c));
  assert(zfb_init(&fb,full,240*320,0,320));
  zui_canvas canvas=zfb_canvas(&fb);zapp_draw(&app,&canvas);
- unsigned nonzero=0;for(unsigned i=0;i<240*320;i++)if(full[i]==0xefbf)nonzero++;assert(nonzero>50);
+ unsigned nonzero=0;for(unsigned i=0;i<240*320;i++)if(full[i]==0xffff)nonzero++;assert(nonzero>50);
  for(unsigned y=0;y<320;y+=16){
   strip[0]=0x1234;strip[240*16+1]=0x5678;
   assert(zfb_init(&fb,strip+1,240*16,y,16));canvas=zfb_canvas(&fb);zapp_draw(&app,&canvas);

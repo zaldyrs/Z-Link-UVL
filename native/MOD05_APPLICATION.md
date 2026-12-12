@@ -17,3 +17,28 @@ Reuse portable native/zui*, zsat*, zaprs* and tested companion modules only wher
 A: one bounded application-level visual/menu patch; preserve all existing actions. B: integrate nine-menu navigation and native actions. C: satellite/APRS/radar and sync through verified interfaces. Preserve stock operation; no speculative RF or PTT control. Independent modules may be prepared in parallel offline.
 ## Blocking evidence
 FIR_STRUCTURE_V0248, FIR_ENCODING_TEST_V0249, FIR_STAGING_V0250 and FIR_ACCEPTANCE_RESEARCH record opaque payload, unsuccessful simple decoding hypotheses and nontrivial CPS integrity validation. No analyzable executable, verified application patch point or supported repackaging path. Do not repeat failed scans or guess offsets. Obtain vendor-supported application image/SDK or documented packager for exact target. Validate ABI, changed ranges, integrity, recovery and device behavior before release. Flash gate NO_GO; no modified MCU binary generated. Resource-only work is not an MCU patch.
+
+## 2026-12-12 · Host integration
+
+Use zapp_key and zapp_draw for application navigation. The standalone zui controller lacks application data. The caller owns the canvas, immutable pass buffers, RSSI sweep and optional staging session. Keep borrowed storage valid until replaced or cleared. Set battery_known and bt_known only with current service data. The host model blocks PTT. A future stock adapter must leave the original PTT path intact. No physical key binding or memory address is implied.
+
+The 240 × 320 canvas uses the approved dark RGB565 palette and existing daylight variant. Left/right filters satellite passes and selects APRS stations or RSSI samples. Radar up/down changes range. Select switches radar and APRS views. Memory selection includes scan-skipped entries and only changes host state. Replacing a pass database exits tracking. The satellite display shows planning data only. GPS freshness is ten seconds.
+
+## TYT storage V1.0 and protocol V3.0
+
+The supplied July ZIP contains two HTML documents. CRCs passed. See MOD05_PREFLIGHT.json for its SHA256. The 100 KiB programming image starts at 0x8000. These are configuration addresses, unrelated to executable patch locations.
+
+| Absolute address | Decoded field | Scope |
+|---|---|---|
+| 0x15407 and 0x15425 | Brightness 0–8 and theme 0 white / 1 black | Both layouts, corroborated by CHIRP f0b6c77a. Host daylight has opposite polarity. |
+| 0x15410–15 and 0x15450–5B | Side 1, side 2 and top short/long pairs, digits and menu/back long | July layout only. Short and long indices differ. |
+| 0x15401–03 | GPS enable, constellation mask minus one, time zone index | July, read only |
+| 0x15440–45 | Bluetooth enable, local mic/speaker, mic/speaker gains, role | July, read only |
+| 0x155C9, 0x155CB, 0x155EA | APRS beacon source, timer index, RF beacon flag | July, read only |
+| 0x1BA00 | Menu visibility bits 0–165, low bit first, 1 visible | July only. Bit 165 controls theme visibility. |
+
+July bits 0–9 cover root, channels, settings, FM broadcast, APRS, GPS, Bluetooth, signaling, channel info and radio info. These control visibility of existing stock entries. The Z-Link grid has different actions. On layout 2 the same file offset 0x13A00 is scan list 27 (0x12000 + 26 × 256). Never migrate this mask by assuming a shifted address.
+
+Run `python tools/mod05_config.py backup.img --preview '{"theme":1,"brightness_index":5}'` on a copy. No image is exported. A single explicit EDG1 marker is required. Unknown fields stay untouched. July shortcut previews support none, APRS stations, GPS position/satellites, zone, scan list and spectrum. See tests/test_mod05_config.py for mask, footer and rejection checks. Synthetic data cannot establish device acceptance.
+
+Protocol V3.0 sections 2–5 match read_normal_identity.py for frame direction, escaping, data-only LRC and the E0 example. Its E1 summary says 71 bytes, the fields span 81, and BOOTLOADER_PROTOCOL_RESEARCH.md records 84 bytes on hardware. Preserve the unknown-layout handling. E5 completion reboots the radio. CHIRP f0b6c77a uses inclusive 0x20FFF and warns about older 0x21000 behavior. No clone write was attempted. Keep this protocol separate from CI-T, ZSYN staging and the firmware updater. No BLE transport, executable API or updater packager follows from these documents.

@@ -2,10 +2,10 @@
 #include <math.h>
 #include <stdio.h>
 #define PI 3.14159265358979323846
-typedef struct {uint16_t bg,panel,line,fg,muted,cyan,green,amber;} palette;
-static palette colors(const zui_state*s){
- if(s&&s->daylight)return (palette){0xef9e,0xffff,0xb5da,0x1106,0x534e,0x03f3,0x03e9,0x9300};
- return (palette){0x08a4,0x1126,0x320b,0xefbf,0x9537,0x46de,0x56d2,0xfe0b};
+typedef zui_palette palette;
+palette zui_colors(const zui_state*s){
+ if(s&&s->daylight)return (palette){0xef9e,0xffff,0xb5da,0x1106,0x534e,0x03f3,0x03e9,0x9300,0x03e9,0xb800};
+ return (palette){0x62,0x1106,0x1479,0xffff,0xa5b9,0x1479,0x47ab,0xfe4a,0x1e35,0xfa28};
 }
 static int ready(const zui_canvas*c){return c&&c->rect&&c->text;}
 static void r(const zui_canvas*c,int x,int y,int w,int h,uint16_t color){
@@ -23,10 +23,10 @@ void zui_draw_menu(const zui_canvas*c,const zui_state*s){
  static const char*const titles[]={"Radio","Memory","Satellite","APRS","Radar","GPS","Spectrum","Bluetooth","Settings"};
  static const char*const tags[]={"VFO","CH","SAT","APRS","GPS","FIX","RSSI","BT","SYS"};
  if(!ready(c)||!s)return;
- palette p=colors(s);base(c,p,"Z-LINK MENU");
+ palette p=zui_colors(s);base(c,p,"Z-LINK MENU");
  for(unsigned i=0;i<9;i++){
   int x=8+(int)(i%3)*76,y=41+(int)(i/3)*81;
-  r(c,x,y,70,73,i==s->menu?p.cyan:p.line);
+  r(c,x,y,70,73,i==s->menu?p.selection:p.line);
   r(c,x+2,y+2,66,69,p.panel);
   t(c,x+8,y+15,tags[i],p.cyan,2);
   t(c,x+4,y+53,titles[i],p.fg,1);
@@ -35,7 +35,7 @@ void zui_draw_menu(const zui_canvas*c,const zui_state*s){
 }
 void zui_draw_radar(const zui_canvas*c,const zui_state*s,const zaprs_db*d,int gps_valid,int32_t lat,int32_t lon,double radius,uint64_t now){
  if(!ready(c)||!s)return;
- palette p=colors(s);base(c,p,"STATION RADAR");
+ palette p=zui_colors(s);base(c,p,"STATION RADAR");
  if(!gps_valid||lat< -90000000||lat>90000000||lon< -180000000||lon>180000000){t(c,40,140,"NO GPS FIX",p.amber,2);return;}
  if(!isfinite(radius)||radius<=0){t(c,30,140,"INVALID RANGE",p.amber,1);return;}
  const int cx=120,cy=143,rr=100;
@@ -46,6 +46,8 @@ void zui_draw_radar(const zui_canvas*c,const zui_state*s,const zaprs_db*d,int gp
  t(c,117,33,"N",p.fg,1);t(c,224,139,"E",p.fg,1);t(c,117,248,"S",p.fg,1);t(c,8,139,"W",p.fg,1);
  r(c,cx-3,cy-3,7,7,p.cyan);
  if(!d||d->count>ZAPRS_CAPACITY){t(c,8,270,"NO STATIONS",p.muted,1);return;}
+ char info[40];
+ snprintf(info,sizeof info,"%.1f KM",radius);t(c,170,8,info,p.fg,1);
  unsigned drawn=0;
  for(unsigned i=0;i<d->count;i++){
   const zaprs_station*a=&d->rows[i];double km,b;
@@ -53,9 +55,14 @@ void zui_draw_radar(const zui_canvas*c,const zui_state*s,const zaprs_db*d,int gp
   double z=km/radius*rr,v=b*PI/180;
   int x=cx+(int)lround(z*sin(v)),y=cy-(int)lround(z*cos(v));
   uint16_t color=now-a->heard_utc>1800?p.muted:(a->saved?p.amber:p.green);
+  if(i==s->station)r(c,x-4,y-4,9,9,p.selection);
   r(c,x-2,y-2,5,5,color);drawn++;
  }
  t(c,8,270,drawn?"STATIONS IN RANGE":"NO STATIONS IN RANGE",p.muted,1);
+ if(s->station<d->count){
+  const zaprs_station*station=&d->rows[s->station];
+  snprintf(info,sizeof info,"L/R %.9s",station->call);t(c,72,302,info,p.fg,1);
+ }
  t(c,186,302,"DETAIL",p.cyan,1);
 }
 
@@ -76,13 +83,21 @@ static void sky(const zui_canvas*c,palette p){
  }
  r(c,54,109,133,1,p.line);r(c,120,43,1,133,p.line);
  t(c,117,32,"N",p.muted,1);t(c,195,105,"E",p.muted,1);
- t(c,117,182,"S",p.muted,1);t(c,39,105,"W",p.muted,1);
+ t(c,117,189,"S",p.muted,1);t(c,39,105,"W",p.muted,1);
  r(c,118,107,5,5,p.cyan);
 }
 void zui_draw_satellite(const zui_canvas*c,const zui_state*s,const zsat_service_db*d,uint64_t now){
  if(!ready(c)||!s)return;
- palette p=colors(s);
- base(c,p,s->screen==ZUI_SAT_LIST?"SATELLITE PASSES":"SATELLITE PREVIEW");
+ palette p=zui_colors(s);
+ const char*title=s->filter==1?"PASSES - FM":s->filter==2?"PASSES - APRS":"SATELLITE PASSES";
+ base(c,p,s->screen==ZUI_SAT_LIST?title:"SATELLITE PREVIEW");
+ if(s->screen==ZUI_SAT_LIST){
+  t(c,76,302,"L/R FILTER",p.fg,1);
+  zsat_service first;
+  if(d&&s->selected>=d->nav.count&&zsat_service_get(d,0,now,&first)){
+   t(c,8,48,"NO MATCHING PASSES",p.amber,1);return;
+  }
+ }
  zui_sat_view v;
  if(!zui_satellite_view(s,d,now,&v)){
   t(c,8,48,"NO VALID SAT DATA",p.amber,1);
@@ -90,12 +105,14 @@ void zui_draw_satellite(const zui_canvas*c,const zui_state*s,const zsat_service_
  }
  char b[40],f[20],time[16];
  if(s->screen==ZUI_SAT_LIST){
-  uint32_t start=(s->selected/4u)*4u;
-  for(unsigned i=0;i<4&&start+i<d->nav.count;i++){
-   uint32_t idx=start+i;zsat_pass pass;zsat_service service;
+  unsigned row=0;
+  for(uint32_t idx=s->selected;idx<d->nav.count&&row<4;idx++){
+   if(!zui_pass_matches(s,d,idx,now))continue;
+   unsigned i=row++;
+   zsat_pass pass;zsat_service service;
    if(!zsat_nav_pass(&d->nav,idx,now,&pass)||!zsat_service_get(d,idx,now,&service))break;
    int y=35+(int)i*63;
-   r(c,7,y,226,57,idx==s->selected?p.cyan:p.line);
+   r(c,7,y,226,57,idx==s->selected?p.selection:p.line);
    r(c,9,y+2,222,53,p.panel);
    t(c,15,y+7,service.id,idx==s->selected?p.cyan:p.fg,1);
    sat_clock(time,sizeof time,pass.start_utc);t(c,177,y+7,time,p.fg,1);
@@ -107,6 +124,13 @@ void zui_draw_satellite(const zui_canvas*c,const zui_state*s,const zsat_service_
   t(c,186,302,"SELECT",p.cyan,1);return;
  }
  t(c,8,32,v.service.id,p.cyan,1);
+ sat_clock(time,sizeof time,v.pass.start_utc);snprintf(b,sizeof b,"AOS %s",time);t(c,8,48,b,p.fg,1);
+ sat_clock(time,sizeof time,v.pass.end_utc);snprintf(b,sizeof b,"LOS %s",time);t(c,170,48,b,p.fg,1);
+ sat_freq(f,sizeof f,v.service.tx_hz);
+ unsigned tone=v.service.ctcss_tenths;
+ if(tone)snprintf(b,sizeof b,"TX %s CTCSS %u.%u",f,tone/10,tone%10);
+ else snprintf(b,sizeof b,"TX %s NO TONE",f);
+ t(c,8,180,b,p.fg,1);
  sky(c,p);
  int active=v.tracking&&now<v.pass.end_utc&&v.position.el_cdeg>=0;
  if(active){
