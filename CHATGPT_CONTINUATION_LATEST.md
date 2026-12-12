@@ -17,3 +17,7 @@ From the folder containing the December 3 archive and the standalone script, run
 ## Session preferences, GPS motion and APRS history
 
 Host regression passed after adding configurable shortcuts, grid visibility, all 37 TYT time offsets, RMC motion and bounded position history. The preflight report remains unchanged. No native device writes. See native/MOD05_APPLICATION.md for controls. The 3690 upload still exceeds the executor's transfer limit and no individual stock files were visible. Historical hashes remain references. The original application interface, accepted repackaging and physical rollback remain unresolved. NO_GO.
+
+## Pre-flash review · NO_GO
+
+The MOD 0.5 preflight now accepts the small collector ZIP directly and flags duplicate stock copies. Repeated documentation-only runs produced identical manifests. No accessible stock set, verified patch, supported repackaging, updater candidate or proven physical recovery. Leave the radio in normal mode. No radio I/O performed.

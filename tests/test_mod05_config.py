@@ -1,5 +1,9 @@
 import sys
 import tempfile
+import hashlib
+from unittest.mock import patch
+from zipfile import ZipFile
+
 import unittest
 from pathlib import Path
 
@@ -17,6 +21,37 @@ def fixture(layout):
 
 
 class Config(unittest.TestCase):
+    def test_review_bundle(self):
+        from mod05_readiness import EXPECTED
+        from recovery_set_30921 import assess
+        ref = {name: (3, hashlib.sha256(b"abc").hexdigest()) for name in EXPECTED}
+        with tempfile.TemporaryDirectory() as tmp, patch("mod05_readiness.EXPECTED", ref), patch(
+                "mod05_readiness.assess", side_effect=lambda root: assess(root, ref)):
+            root = Path(tmp)
+            bundle = root / "review.zip"
+            with ZipFile(bundle, "w") as archive:
+                for name in ref:
+                    archive.writestr(name, b"abc")
+            result = manifest(bundle)
+            self.assertTrue(result["stock_set_clean"])
+            self.assertFalse(result["flash_allowed"])
+            self.assertEqual(result["decision"], "NO_GO")
+            self.assertIn("physical_recovery_unproven", result["blockers"])
+            with ZipFile(bundle, "a") as archive:
+                archive.writestr("../extra.Fir", b"abc")
+            with self.assertRaises(ValueError):
+                manifest(bundle)
+            with ZipFile(bundle, "w") as archive:
+                for name in ref:
+                    archive.writestr(name, b"bad")
+            self.assertFalse(manifest(bundle)["stock_set_clean"])
+            for name in ref:
+                (root / name).write_bytes(b"abc")
+            self.assertTrue(manifest(root)["stock_set_clean"])
+            (root / "copy").mkdir()
+            (root / "copy" / name).write_bytes(b"abc")
+            self.assertFalse(manifest(root)["stock_set_clean"])
+
     def test_readiness(self):
         self.assertFalse(manifest()["flash_allowed"])
         with tempfile.TemporaryDirectory() as directory:

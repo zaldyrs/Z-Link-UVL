@@ -1,6 +1,13 @@
 {
   "application_candidate": null,
   "baseline": "3.09.21",
+  "blockers": [
+    "no_verified_application_patch",
+    "no_supported_repackaging",
+    "no_updater_candidate",
+    "physical_recovery_unproven",
+    "stock_set_missing_or_ambiguous"
+  ],
   "decision": "NO_GO",
   "documents": "matched",
   "expected_document_sha256": "5ee64c169a571b11136b6fcd9495b637be1ae58862026e83c00bd6adc1f2c949",
