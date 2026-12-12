@@ -49,3 +49,7 @@ The reduced C runtime defect was reproduced against 6a14114 and fixed. Twenty sy
 ## Latest · Stock interface and application-only link
 
 The read-only zstock interface connects the nine-item menu to the 1000-slot factory stream. Radio returns control to the owner. Tests covered both layouts, group wraparound, failed reads and unchanged input. The synthetic ARM test now links libzlink_ui_review.a directly. Two GCC 14.2.1 builds matched. All 24 frame comparisons, 17 C programs and 61 Python cases passed locally. See MOD05_APPLICATION.md. No stock patch point has been established. Do not flash the archive, the ELF or the stock review ZIP.
+
+## Standalone source review milestone
+
+The isolated kit built without zboard.h or zrx.h. The archive and two ARM library builds reproduced locally. All 24 frame checks matched. The stock overlay now skips simulated PF editing. The kit is a source handoff, never input to CPS. No vendor ABI, executable patch location, supported FIR generator or rollback test was obtained. No new stock upload is needed.

@@ -15,6 +15,7 @@ int zstock_open(zstock*s,ztyt_read_fn read,void*ctx){
   return 0;
  }
  zapp_init(&s->app);
+ s->app.ui.stock_keys=1;
  s->app.ui.daylight=theme==0;
  s->app.ui.screen=ZUI_MENU;
  s->open=1;

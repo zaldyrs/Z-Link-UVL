@@ -267,6 +267,7 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
    int y=40+36*(int)i;
    if(i==u->setting)c->rect(c->ctx,6,y,228,28,panel);
    if(i==0)snprintf(b,sizeof b,"THEME   %s",u->daylight?"DAYLIGHT":"DARK");
+   else if(i<=2&&u->stock_keys)snprintf(b,sizeof b,"PF%u     TYT CONTROL",i);
    else if(i<=2)snprintf(b,sizeof b,"PF%u     %s",i,zui_item_name(u->shortcut[i-1]));
    else if(i==3)snprintf(b,sizeof b,"UTC     %c%02u:%02u",offset<0?'-':'+',magnitude/60,magnitude%60);
    else snprintf(b,sizeof b,"MENU    %s  %s",zui_item_name(u->visibility_item),
@@ -275,7 +276,7 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
   }
   label(c,8,228,"UP/DOWN ROW    L/R CHANGE",fg,1);
   if(u->setting==4)label(c,8,246,"SELECT SHOW/HIDE",accent,1);
-  label(c,8,270,"Z-LINK MOD 0.5 HOST",p.muted,1);
+  label(c,8,270,u->stock_keys?"Z-LINK MOD 0.5 REVIEW":"Z-LINK MOD 0.5 HOST",p.muted,1);
  }
  else label(c,8,48,"NOT AVAILABLE",fg,1);
 }

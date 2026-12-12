@@ -15,7 +15,9 @@ void zui_init(zui_state*s){
 }
 static void preferences(zui_state*s,zui_key k){
  if(k==ZKEY_UP||k==ZKEY_DOWN){
-  s->setting=(s->setting+(k==ZKEY_UP?4:1))%5;
+  do{
+   s->setting=(s->setting+(k==ZKEY_UP?4:1))%5;
+  }while(s->stock_keys&&(s->setting==1||s->setting==2));
   return;
  }
  if(k!=ZKEY_LEFT&&k!=ZKEY_RIGHT&&k!=ZKEY_SELECT)return;
@@ -23,6 +25,7 @@ static void preferences(zui_state*s,zui_key k){
  switch(s->setting){
  case 0:s->daylight^=1;break;
  case 1:case 2:{
+  if(s->stock_keys)break;
   uint8_t*item=&s->shortcut[s->setting-1];
   *item=(*item+9+delta)%9;
   break;

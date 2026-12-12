@@ -1,6 +1,7 @@
 #ifndef ZSCAN_H
 #define ZSCAN_H
 #include "zfactory.h"
+#include "zrx.h"
 /* Exclusive RX session, never run together with zruntime. All scan audio
  * intentionally muted; caller may resume a separate receiver session later.
  * Timer supplied by caller: monotonic milliseconds, no wrap within session.

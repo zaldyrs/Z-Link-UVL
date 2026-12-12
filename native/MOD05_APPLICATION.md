@@ -81,3 +81,9 @@ The zstock API is a proposed C interface for integration in a compatible vendor 
 - Use zstock_draw with a synchronous canvas. Drawing uses cached rows and performs no snapshot reads. Close the session on loss of the backing snapshot or UI ownership. The host must supply any optional GPS, APRS or synchronization inputs separately.
 
 Run `bash native/build_ui_library.sh /tmp/zlink-ui-review` with the ARM bare-metal toolchain. This produces a deterministic relocatable archive and an undefined-symbol inventory. It excludes board startup, drivers, flash routines and the engineering entry point. The Cortex-M4 soft-float ABI is a test assumption. The vendor's ABI, memory budget, hooks, scheduler and packaging still require evidence. Never pass the archive to CPS.
+
+## Standalone source review
+
+Run `python3 tools/mod05_source_kit.py review.zip` to collect the source-only integration kit. The closed list excludes board and receiver drivers, factory files, device identifiers and compiled images. The factory reader now uses the standalone zrx_metadata.h types. The snapshot overlay marks both physical PF bindings as TYT-controlled and skips their editing rows. The standalone host simulator still has session PF preferences.
+
+The ARM engineering workflow rebuilds twice, compares the ZIPs, validates SHA256SUMS, and runs the host and emulated tests from the extracted tree. The source artifact is named MOD05-SOURCE-ONLY-NOT-FIRMWARE. See UI_REVIEW.md. The vendor request remains unsent.

@@ -1,7 +1,7 @@
 #ifndef ZFACTORY_H
 #define ZFACTORY_H
 #include "ztyt_stream.h"
-#include "zrx.h"
+#include "zrx_metadata.h"
 #include "zui_draw.h"
 #define ZFACTORY_PAGE_ROWS 8u
 typedef struct {zrx_request rx;uint16_t channel;uint8_t scan;char name[25];} zfactory_channel;

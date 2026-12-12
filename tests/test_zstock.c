@@ -50,6 +50,12 @@ int main(void){
   assert(session.app.ui.daylight==(layout==1));
   for(unsigned i=ZKEY_AB;i<=ZKEY_PTT+1;i++)
    assert(zstock_key(&session,(zui_key)i)==ZSTOCK_FORWARD);
+  press(ZKEY_LEFT);press(ZKEY_SELECT);
+  assert(session.app.ui.screen==ZUI_SETTINGS);
+  press(ZKEY_DOWN);assert(session.app.ui.setting==3);
+  press(ZKEY_UP);assert(session.app.ui.setting==0);
+  assert(zstock_key(&session,ZKEY_PF1)==ZSTOCK_FORWARD);
+  press(ZKEY_BACK);press(ZKEY_RIGHT);
   press(ZKEY_RIGHT);press(ZKEY_SELECT);
   assert(session.page_valid&&session.page.first==0);
   press(ZKEY_UP);assert(session.page.first==992&&session.page.rows[7].channel==999);

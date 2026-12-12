@@ -6,6 +6,8 @@ on:
       - 'native/**'
       - 'tests/mod05_frames.*'
       - 'tests/test_zstock.c'
+      - 'tools/mod05_source_kit.py'
+      - 'tests/check_ui_source.sh'
       - 'tests/arm/frames.py'
       - '.github/workflows/engineering-link.yml'
 permissions:
@@ -24,16 +26,24 @@ jobs:
         run: |
           bash native/build_engineering.sh /tmp/zlink-engineering
           cat /tmp/zlink-engineering/size.txt >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify snapshot navigation and stock control handoff
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Inative native/{zstock,zfactory,ztyt_stream,zapp,zui,zui_draw,zsat_reader,zsat_navigation,zsat_service,zgps,zaprs,zchannel}.c tests/test_zstock.c -lm -o /tmp/test_zstock
-          /tmp/test_zstock
-      - name: Compare host and emulated ARM application screens
+      - name: Build and verify standalone UI sources
         run: |
           python3 -m venv /tmp/zlink-frames
           source /tmp/zlink-frames/bin/activate
           python3 -m pip install unicorn==2.1.4 pyelftools==0.32
-          bash tests/mod05_frames.sh
+          python3 tools/mod05_source_kit.py /tmp/zlink-review.zip
+          python3 tools/mod05_source_kit.py /tmp/repeat.zip
+          cmp /tmp/zlink-review.zip /tmp/repeat.zip
+          unzip -q /tmp/zlink-review.zip -d /tmp/zlink-review
+          cd /tmp/zlink-review
+          sha256sum -c SHA256SUMS
+          bash tests/check_ui_source.sh
+      - name: Keep verified UI sources for engineering review
+        uses: actions/upload-artifact@v4
+        with:
+          name: MOD05-SOURCE-ONLY-NOT-FIRMWARE
+          path: /tmp/zlink-review/
+          if-no-files-found: error
       - name: Keep only text engineering reports
         uses: actions/upload-artifact@v4
         with:

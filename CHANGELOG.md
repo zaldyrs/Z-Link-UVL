@@ -12,3 +12,4 @@
 - Verified the original 3.09.21 package with an independent pinned verifier and four negative controls. The application patch location remains unresolved.
 - Fixed missing decimal text under newlib nano, added ARM framebuffer comparison to CI and checked cross-boundary repetition in the stock container.
 - Added the read-only stock UI adapter, 1000-slot memory and group browsing, and a reproducible ARM application library exercised in emulation.
+- Separated channel metadata from hardware headers, fixed PF ownership in stock settings and added a self-contained application source review build.

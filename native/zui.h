@@ -6,7 +6,7 @@ typedef enum { ZKEY_MENU, ZKEY_BACK, ZKEY_UP, ZKEY_DOWN, ZKEY_LEFT, ZKEY_RIGHT, 
 typedef enum { ZUI_NOTICE_NONE, ZUI_NOTICE_NO_DATA, ZUI_NOTICE_STALE, ZUI_NOTICE_RX_ONLY, ZUI_NOTICE_UNAVAILABLE } zui_notice;
 typedef struct { zui_screen screen; zui_notice notice; uint32_t selected; uint8_t menu, vfo, memory_mode, daylight, filter, station; uint16_t channel;
  /* Session preferences. Indices refer only to the Z-Link grid. */
- uint8_t setting,shortcut[2],zone,visibility_item;
+ uint8_t stock_keys,setting,shortcut[2],zone,visibility_item;
  uint16_t hidden; } zui_state;
 typedef struct {zsat_pass pass;zsat_service service;zsat_position position;uint8_t valid, tracking;} zui_sat_view;
 /* Abstract keys only. No physical pin mapping, RF or flash I/O. */

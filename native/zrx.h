@@ -2,9 +2,7 @@
 #define ZRX_H
 #include "zboard.h"
 #include <stdint.h>
-/* Factory metadata mode codes; no BK4829 register assumptions. */
-typedef enum {ZRX_FM=0,ZRX_NFM=1,ZRX_AM=2,ZRX_NAM=3} zrx_mode;
-typedef struct {uint32_t hz;zrx_mode mode;} zrx_request;
+#include "zrx_metadata.h"
 typedef struct {int16_t rssi_dbm;uint8_t squelch_open;} zrx_sample;
 /* Synchronous single-threaded adapter. supports is a pure board policy check
  * (1 supported, 0 unsupported). All other callbacks return 1 on success
