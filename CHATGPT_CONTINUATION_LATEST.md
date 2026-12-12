@@ -41,3 +41,7 @@ Read native/FIR_ACCEPTANCE_RESEARCH.md and native/MOD05_INTEGRITY.json. An indep
 ## Full updater catalog check
 
 The 73Kit parser rejected the original FIR, font and language as unknown-package. Only the image was catalogued. See FIR_ACCEPTANCE_RESEARCH.md. The separate internal integrity result still stands. No application patch point or generated FIR. TYT_APPLICATION_REQUEST.md is an unsent vendor inquiry. Do not retest the same inputs without new evidence.
+
+## Latest · ARM display correction and container comparison
+
+The reduced C runtime defect was reproduced against 6a14114 and fixed. Twenty synthetic host and emulated ARM frames matched, 16 host C programs and 61 Python cases passed, and the original stock audit and integrity reports reproduced exactly. The repeated sector starting at file offset 0x610 also occurs five times beyond the length split. It supplies no approved patch space. See FIR_STRUCTURE_V0248.md and MOD05_APPLICATION.md. No further stock upload needed. Application mapping, supported package generation and physical rollback still block deployment.

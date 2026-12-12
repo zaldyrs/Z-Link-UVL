@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'native/**'
+      - 'tests/mod05_frames.*'
+      - 'tests/arm/frames.py'
       - '.github/workflows/engineering-link.yml'
 permissions:
   contents: read
@@ -21,6 +23,12 @@ jobs:
         run: |
           bash native/build_engineering.sh /tmp/zlink-engineering
           cat /tmp/zlink-engineering/size.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare host and emulated ARM application screens
+        run: |
+          python3 -m venv /tmp/zlink-frames
+          source /tmp/zlink-frames/bin/activate
+          python3 -m pip install unicorn==2.1.4 pyelftools==0.32
+          bash tests/mod05_frames.sh
       - name: Keep only text engineering reports
         uses: actions/upload-artifact@v4
         with:

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from mod05_locations import compare, correlate, image, language
+from mod05_locations import compare, correlate, image, language, repeated_fragments
 
 
 class Locations(unittest.TestCase):
@@ -17,6 +17,17 @@ class Locations(unittest.TestCase):
             self.assertEqual(result["reason"], reason)
         result = compare(b"abcde", b"XXcdY")
         self.assertEqual((result["unapproved_bytes"], result["changed_runs"]), (3, 2))
+
+    def test_repetition(self):
+        raw = bytearray()
+        for i in range(0xa10//16):
+            raw.extend(i.to_bytes(16, "little"))
+        self.assertEqual(repeated_fragments(raw)["repeated_16_byte_groups"], 0)
+        raw[0x810:] = raw[0x610:0x810]
+        info = repeated_fragments(raw)
+        self.assertEqual(info["groups_spanning_length_boundary"], 32)
+        self.assertEqual(info["groups_at_same_sector_phase"], 32)
+        self.assertEqual(info["copies_of_0x610_sector_after_length_boundary"], ["0x810"])
 
     def test_known_positive(self):
         lang = bytearray(1200)

@@ -1,5 +1,6 @@
 #include "zapp.h"
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 int zapp_sweep(zapp*a,uint32_t low,uint32_t step,const int16_t*dbm,size_t count){
  if(!a)return 0;
@@ -132,6 +133,14 @@ static void spectrum(const zapp*a,const zui_canvas*c,zui_palette p){
  snprintf(b,sizeof b,"L/R %s %d DBM",f,a->levels[a->cursor]);label(c,8,210,b,p.fg,1);
  snprintf(b,sizeof b,"STEP %lu HZ",(unsigned long)a->step_hz);label(c,8,235,b,p.muted,1);
 }
+static int32_t rounded_units(int32_t value,int32_t divisor){
+ int32_t rem=value%divisor;
+ return value/divisor+(rem>=divisor/2)-(rem<=-divisor/2);
+}
+static void station_position(char lat[16],char lon[16],const zaprs_station*s){
+ zui_decimal(lat,rounded_units(s->lat_e6,10),5);
+ zui_decimal(lon,rounded_units(s->lon_e6,10),5);
+}
 void zapp_draw(const zapp*a,const zui_canvas*c){
  if(!a||!c||!c->text||!c->rect)return;
  if(a->ui.screen==ZUI_MENU){zui_draw_menu(c,&a->ui);return;}
@@ -175,44 +184,58 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
  }else if(a->ui.screen==ZUI_GPS){
   if(!a->clock_valid||!zgps_fresh(&a->gps,a->now,10)){label(c,8,48,"NO GPS FIX",fg,2);return;}
   snprintf(b,sizeof(b),"SATS %u",a->gps.satellites);label(c,8,48,b,accent,2);
-  snprintf(b,sizeof(b),"LAT %.6f",a->gps.lat_e6/1e6);label(c,8,84,b,fg,1);
-  snprintf(b,sizeof(b),"LON %.6f",a->gps.lon_e6/1e6);label(c,8,106,b,fg,1);
+  char number[16];
+  zui_decimal(number,a->gps.lat_e6,6);
+  snprintf(b,sizeof(b),"LAT %s",number);label(c,8,84,b,fg,1);
+  zui_decimal(number,a->gps.lon_e6,6);
+  snprintf(b,sizeof(b),"LON %s",number);label(c,8,106,b,fg,1);
   char grid[7];
   if(zgps_grid(a->gps.lat_e6,a->gps.lon_e6,grid))label(c,8,135,grid,accent,2);
   unsigned sec=a->gps.utc_ms_of_day/1000;
   snprintf(b,sizeof b,"UTC %02u:%02u:%02u",sec/3600,sec/60%60,sec%60);label(c,8,170,b,fg,1);
-  snprintf(b,sizeof b,"ALT %.1f M",a->gps.altitude_mm/1000.0);label(c,8,192,b,fg,1);
+  zui_decimal(number,rounded_units(a->gps.altitude_mm,100),1);
+  snprintf(b,sizeof b,"ALT %s M",number);label(c,8,192,b,fg,1);
   unsigned local=(unsigned)((int)sec+86400+60*zui_offset_minutes(a->ui.zone))%86400;
   snprintf(b,sizeof b,"LOCAL %02u:%02u:%02u",local/3600,local/60%60,local%60);label(c,8,214,b,fg,1);
   const zgps_motion*m=&a->motion;
   if(m->valid&&m->received_utc<=a->now&&a->now-m->received_utc<=10&&m->utc_ms_of_day/1000==sec){
-   snprintf(b,sizeof b,"SPEED %.2f KT",m->speed_centi_knots/100.0);label(c,8,236,b,fg,1);
+   zui_decimal(number,(int32_t)m->speed_centi_knots,2);
+   snprintf(b,sizeof b,"SPEED %s KT",number);label(c,8,236,b,fg,1);
    if(m->has_course){
-    snprintf(b,sizeof b,"COURSE %.2f DEG TRUE",m->course_cdeg/100.0);label(c,8,258,b,fg,1);
+    zui_decimal(number,m->course_cdeg,2);
+    snprintf(b,sizeof b,"COURSE %s DEG TRUE",number);label(c,8,258,b,fg,1);
    }
   }
  }else if(a->ui.screen==ZUI_APRS){
   snprintf(b,sizeof(b),"STATIONS %u",a->stations.count);label(c,8,48,b,accent,2);
   if(a->stations.count>ZAPRS_CAPACITY||a->ui.station>=a->stations.count)return;
   const zaprs_station*s=&a->stations.rows[a->ui.station];
+  char lat[16],lon[16];
   unsigned rows=0;
   for(unsigned i=0;i<a->recent_count&&rows<4;i++){
    const zaprs_station*old=&a->recent[i];
    if(strcmp(old->call,s->call)||old->heard_utc>a->now)continue;
    unsigned sec=(unsigned)(old->heard_utc%86400);
-   snprintf(b,sizeof b,"%02u:%02u:%02uZ %.5f %.5f",sec/3600,sec/60%60,sec%60,
-            old->lat_e6/1e6,old->lon_e6/1e6);
+   station_position(lat,lon,old);
+   snprintf(b,sizeof b,"%02u:%02u:%02uZ %.10s %.10s",sec/3600,sec/60%60,sec%60,lat,lon);
    label(c,8,190+17*(int)rows++,b,p.muted,1);
   }
   label(c,8,80,s->call,fg,2);
-  snprintf(b,sizeof b,"%.5f %.5f",s->lat_e6/1e6,s->lon_e6/1e6);label(c,8,110,b,fg,1);
+  station_position(lat,lon,s);
+  snprintf(b,sizeof b,"%s %s",lat,lon);label(c,8,110,b,fg,1);
   double km,bearing;
   if(a->clock_valid&&a->now>=s->heard_utc){
-   snprintf(b,sizeof b,"AGE %llu S",(unsigned long long)(a->now-s->heard_utc));
+   uint64_t age=a->now-s->heard_utc;
+   if(age>UINT32_MAX)snprintf(b,sizeof b,"AGE UNKNOWN");
+   else snprintf(b,sizeof b,"AGE %lu S",(unsigned long)age);
    label(c,8,132,b,a->now-s->heard_utc>1800?p.amber:fg,1);
    if(zgps_fresh(&a->gps,a->now,10)&&zaprs_relative(a->gps.lat_e6,a->gps.lon_e6,s,&km,&bearing)){
-    if(bearing>=0)snprintf(b,sizeof b,"%.2f KM %.1f DEG",km,bearing);
-    else snprintf(b,sizeof b,"%.2f KM",km);
+    char distance[16],angle[16];
+    zui_decimal(distance,(int32_t)lround(km*100),2);
+    if(bearing>=0){
+     zui_decimal(angle,(int32_t)lround(bearing*10)%3600,1);
+     snprintf(b,sizeof b,"%.10s KM %.6s DEG",distance,angle);
+    }else snprintf(b,sizeof b,"%s KM",distance);
     label(c,8,160,b,accent,1);
    }else label(c,8,160,"NO GPS FIX",fg,1);
   }

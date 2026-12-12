@@ -1,6 +1,18 @@
 {
   "decision": "NO_GO",
   "flash_allowed": false,
+  "repetition": {
+    "copies_of_0x610_sector_after_length_boundary": [
+      "0x19e10",
+      "0x1a010",
+      "0x1a210",
+      "0x1a410",
+      "0x1a610"
+    ],
+    "groups_at_same_sector_phase": 51,
+    "groups_spanning_length_boundary": 32,
+    "repeated_16_byte_groups": 51
+  },
   "stock_header": {
     "executable_offset": null,
     "file_size_delta": 2064,

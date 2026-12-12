@@ -19,6 +19,20 @@ static void base(const zui_canvas*c,palette p,const char*title){
  r(c,0,0,240,320,p.bg);r(c,0,0,240,28,p.panel);t(c,8,8,title,p.cyan,1);
  r(c,0,294,240,26,p.panel);t(c,8,302,"BACK",p.fg,1);
 }
+void zui_decimal(char out[16],int32_t value,unsigned places){
+ if(places>6){out[0]=0;return;}
+ uint32_t magnitude=value<0?0u-(uint32_t)value:(uint32_t)value;
+ char reversed[12];
+ unsigned used=0;
+ do{
+  if(places&&used==places)reversed[used++]='.';
+  reversed[used++]=(char)('0'+magnitude%10);
+  magnitude/=10;
+ }while(magnitude||(places&&used<=places+1u));
+ if(value<0)*out++='-';
+ while(used)*out++=reversed[--used];
+ *out=0;
+}
 void zui_draw_menu(const zui_canvas*c,const zui_state*s){
 
  static const char*const tags[]={"VFO","CH","SAT","APRS","GPS","FIX","RSSI","BT","SYS"};
@@ -48,7 +62,10 @@ void zui_draw_radar(const zui_canvas*c,const zui_state*s,const zaprs_db*d,int gp
  r(c,cx-3,cy-3,7,7,p.cyan);
  if(!d||d->count>ZAPRS_CAPACITY){t(c,8,270,"NO STATIONS",p.muted,1);return;}
  char info[40];
- snprintf(info,sizeof info,"%.1f KM",radius);t(c,170,8,info,p.fg,1);
+ if(radius>=0.05&&radius<100000){
+  char range[16];zui_decimal(range,(int32_t)lround(radius*10),1);
+  snprintf(info,sizeof info,"%s KM",range);t(c,170,8,info,p.fg,1);
+ }
  unsigned drawn=0;
  for(unsigned i=0;i<d->count;i++){
   const zaprs_station*a=&d->rows[i];double km,b;

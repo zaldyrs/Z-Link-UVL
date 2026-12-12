@@ -27,3 +27,7 @@ Read all .Fir entries with zipfile. Compare b[0x410:0x810] and b[0x1a610:0x1a810
 
 ## Decision
 No readable MCU instructions or verified GPIOs recovered. Native board support remains blocked until an analyzable original application or exact-board manufacturer documentation is available. Do not repeat whole-image entropy/vector scans without a new hypothesis. Retain existing pin table and flash gate; operator's radio remains sealed.
+
+## 3.09.21 cross-boundary comparison
+
+Using the fully verified stock input, tools/mod05_locations.py compares aligned 16-byte fragments from 0x210 through EOF. All 51 groups of repeated fragments occur at consistent offsets modulo 512 within each group. Of those groups, 32 span the length-derived 0x810 split. The 512 bytes at [0x610,0x810) match all five previously identified body copies at [0x19e10,0x1a810). Repetition spans both sides of the split, so it cannot uniquely locate the application. These are container offsets only. There is no evidence of writable spare space or a menu handler in these ranges.

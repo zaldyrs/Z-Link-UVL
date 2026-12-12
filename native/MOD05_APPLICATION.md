@@ -64,3 +64,9 @@ The next useful input is a TYT 3.09.21 application build with matching symbols o
 ## Package versus application
 
 The independent 3.09.21 integrity check validates the outer stock package. The updater consumes an existing file. Neither result identifies a UI routine, a link address, or a supported route from modified application to installable file. No approved executable ranges were added.
+
+## Embedded display regression · 2026-12-12
+
+The reduced newlib runtime in the engineering link omitted floating-point formatting. Running the new frame test against commit 6a14114 first failed at APRS pixel (15,110), with 753 mismatched pixels. The UI now formats scaled integers and uses bounded age text. Coordinates, altitude, motion, distances, bearings and radar ranges no longer require floating-point printf.
+
+With arm-none-eabi GCC 14.2.1 and newlib nano, run `bash tests/mod05_frames.sh` after installing unicorn 2.1.4 and pyelftools 0.32. The test compares the host framebuffer against emulated Thumb code linked into synthetic memory. It exercises home, menu and eight feature pages in two themes, including the satellite no-data view. All 1,536,000 pixels matched. Synthetic inputs do not verify radio services, boot, actual ARM variant or hardware compatibility. No target addresses, startup or firmware image are generated.

@@ -11,6 +11,13 @@ static void text(void*v,int x,int y,const char*s,uint16_t c,unsigned scale){
  if(!strcmp(s,"NO GPS FIX"))d->gps_error=1;
 }
 int main(void){
+ char value[16];
+ zui_decimal(value,INT32_MIN,6);assert(!strcmp(value,"-2147.483648"));
+ zui_decimal(value,INT32_MAX,0);assert(!strcmp(value,"2147483647"));
+ zui_decimal(value,-1,6);assert(!strcmp(value,"-0.000001"));
+ zui_decimal(value,0,2);assert(!strcmp(value,"0.00"));
+ zui_decimal(value,12345,1);assert(!strcmp(value,"1234.5"));
+ zui_decimal(value,1,7);assert(!value[0]);
  capture d={0};zui_canvas c={&d,rect,text};zui_state s={0};
  zui_draw_menu(&c,&s);assert(d.rects==21&&d.texts==21);
  zaprs_db db={0};zaprs_station p={0};strcpy(p.call,"TEST");p.lat_e6=10000;p.heard_utc=100;

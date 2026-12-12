@@ -61,6 +61,21 @@ def correlate(fir, lang, pictures):
                 exact_fir_match_counts={name: fir.count(key) for name, key in anchors.items()})
 
 
+def repeated_fragments(fir):
+    """Compare aligned fragments across the inferred 0x810 split, including metadata."""
+    offsets = {}
+    for pos in range(0x210, len(fir)-15, 16):
+        offsets.setdefault(bytes(fir[pos:pos+16]), []).append(pos)
+    groups = [items for items in offsets.values() if len(items)>1]
+    sector = fir[0x610:0x810]
+    matches = [hex(pos) for pos in range(0x810, len(fir)-511, 512)
+               if fir[pos:pos+512] == sector]
+    return dict(repeated_16_byte_groups=len(groups),
+                groups_spanning_length_boundary=sum(g[0]<0x810<=g[-1] for g in groups),
+                groups_at_same_sector_phase=sum(len({p%512 for p in g})==1 for g in groups),
+                copies_of_0x610_sector_after_length_boundary=matches)
+
+
 def report(path, candidate=None):
     with ZipFile(path) as z:
         if sorted(z.namelist()) != sorted(EXPECTED):
@@ -76,7 +91,7 @@ def report(path, candidate=None):
     fir = files["UVL-15W(R)"]
     ui = correlate(fir, language.decode(files["Language"]), image.decode(files["Image"]))
     result = dict(stock_sha256=hashlib.sha256(fir).hexdigest(), stock_header=header(fir),
-                  ui=ui, verified_application_ranges=[], flash_allowed=False, decision="NO_GO")
+                  ui=ui, repetition=repeated_fragments(fir), verified_application_ranges=[], flash_allowed=False, decision="NO_GO")
     if candidate is not None:
         if candidate.stat().st_size != len(fir):
             raise ValueError("Candidate size differs from stock")
