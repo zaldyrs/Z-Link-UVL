@@ -3,7 +3,7 @@
 Source: operator-uploaded TYT_NATIVE_REFERENCE.zip. Python zipfile, hashlib, byte comparisons and collections.Counter, offline. Six firmware SHA256 values match the earlier reference inventory. No CPS execution, radio connection, native executable or GPIO writes.
 
 ## Container observations (half-open file-offset ranges)
-- 0x14..0x18 little-endian length equals file size minus 2064; version at 0x18..0x20. 0x47..0x210 (457 bytes) all FF in all six images.
+- 0x14..0x18 little-endian length equals file size minus 2064; version at 0x18..0x20. Correction from the verified 3.09.21 upload on 2026-12-12 — 0x47 is a trailing timestamp space. The FF run is 0x48..0x210 (456 bytes). Other versions were not rechecked.
 - 0x210..0x410: 512 version-dependent bytes. Target 3.09.21 entropy 7.58578 bits/byte.
 - 0x410..0x810: identical 1024 bytes across all six. SHA256 fb7fed74157a46e554c11b5a9607370937806aa61009dd5ab00e067e550d2303. Entropy 7.81600 bits/byte.
 - 0x810 onward: previous opaque-body analysis boundary, not proven executable boundary.

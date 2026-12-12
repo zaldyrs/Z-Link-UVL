@@ -4,7 +4,7 @@ Target TYT UVL-15W HW 2.05.00 running stock 3.09.21. No installable package, ver
 
 ## Offline checks
 
-Run `python tools/mod05_readiness.py --docs "20260715091955_6795 (2).zip" --stock STOCK_FOLDER` against an isolated extracted 3.09.21 directory. The script reuses recovery_set_30921.py. It reports expected hashes, missing or mixed resources and the release decision. Exit 1 is intentional while blocked. The checked-in MOD05_PREFLIGHT.json was produced without --stock. Its SHA256 is a8ddf872df65f0906417fc75d4825c91fd2edcc409fb54abd7450b7dd008dc50.
+Run `python tools/mod05_readiness.py --docs "20260715091955_6795 (2).zip" --stock STOCK_FOLDER` against an isolated extracted 3.09.21 directory. The script reuses recovery_set_30921.py. It reports expected hashes, missing or mixed resources and the release decision. Exit 1 is intentional while blocked. The checked-in MOD05_PREFLIGHT.json includes the verified stock review ZIP and both historical resource checks. Reproduce with `python tools/mod05_audit.py --docs "20260715091955_6795 (2).zip" --stock stock-30921-review.zip`. Its SHA256 is d9295a6017661e87a441eb3d8e367ac2276b8bbc64c4350249dac5e4f0c17180. Exit 1 reflects NO_GO. The stock inventory passed. No candidate files are exported.
 
 The historical December archive 20261209113542_0107.zip contains several versions. See DECEMBER09_FACTORY_V0272.md. The 3.12.09 FIR and font, language and image files differ. Evaluate that set separately. No new evidence resolves the FIR container or CPS acceptance checks. Obtain a supported executable interface and packaging method before selecting any patch. Verify repeat builds, updater acceptance, allowlisted byte changes and unmodified hardware, protection and calibration paths.
 

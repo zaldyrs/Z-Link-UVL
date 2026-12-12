@@ -48,3 +48,7 @@ Protocol V3.0 sections 2–5 match read_normal_identity.py for frame direction, 
 Use Up/Down in Settings to select theme, PF1, PF2, time zone or menu visibility. Left/Right changes a value or picks a tile. Select toggles the chosen tile. Radio and Settings remain accessible. PF shortcuts can open hidden tiles. APRS and Radar use Select to switch directly regardless of shortcut assignments. Settings start at UTC, PF1 Radar and PF2 APRS. These are session controls only. The existing ZCFG format and native programming area are unchanged.
 
 The GPS view applies TYT's 37 fixed offsets without DST. Supply GGA and RMC from the same receiver. The view displays speed in knots and true course over ground when both reports are fresh within ten seconds and match in UTC second. A void RMC clears motion. Zero speed hides course. Radar remains north-up. The APRS view shows up to four selected-station reports from the last 16 accepted position frames, with host receipt time in UTC. Clock invalidation clears the history. No raw packet retention or beacon control.
+
+## Stock intake complete · 2026-12-12
+
+The supplied four-file review ZIP passed independent hash and size checks. The stock FIR reports 3.09.21 with length field 988784 and total 990848 bytes. Its application offset remains unknown. The audit reproduced the historical language change (44 decoded bytes, five records) and image change (2198 pixels, 400 records) separately. The font has four spans and three gaps. Preserve these exactly. No modified firmware was created.

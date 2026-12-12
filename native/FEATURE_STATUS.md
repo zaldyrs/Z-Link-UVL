@@ -15,3 +15,5 @@ All rows describe portable software. No MOD 0.5 feature has been physically vali
 | Settings | Session theme, time zone, PF shortcuts, tile visibility, host version, offline configuration preview | Native settings adapter, verified layout 2 mask and shortcuts |
 
 The RGB565 renderer and abstract keypad exercise all nine routes. Stock fonts, LCD timings, firmware resource compatibility and physical key behavior remain unverified.
+
+The 3.09.21 reference set is verified against the archived hashes. Resource reproduction passed offline. All native application bindings and physical rollback remain pending.

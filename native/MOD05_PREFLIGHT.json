@@ -5,8 +5,7 @@
     "no_verified_application_patch",
     "no_supported_repackaging",
     "no_updater_candidate",
-    "physical_recovery_unproven",
-    "stock_set_missing_or_ambiguous"
+    "physical_recovery_unproven"
   ],
   "decision": "NO_GO",
   "documents": "matched",
@@ -14,6 +13,32 @@
   "factory_reference_only": "3.12.09",
   "flash_allowed": false,
   "hardware": "2.05.00",
+  "historical_resource_checks": {
+    "Image 1.01.00.DAT": {
+      "candidate_sha256": "1bf20fe716e426fa7ccf97f680984cbd69e5eb48f5f237eaec877de6c3015df9",
+      "changed_decoded_bytes": 6594,
+      "changed_images_zero_based": [
+        196,
+        197
+      ],
+      "changed_pixels": {
+        "196": 946,
+        "197": 1252
+      },
+      "changed_records": 400,
+      "decision": "OFFLINE_IMAGE_CANDIDATE_ONLY",
+      "flash_allowed": false
+    },
+    "Language 1.01.20.DAT": {
+      "candidate_sha256": "5dcebee9eba93154fdca83c280ef6ab52cf9036269a837bc0597683bb3d5ae6d",
+      "changed_bytes_vs_mod02": 34,
+      "changed_bytes_vs_stock": 44,
+      "changed_records_vs_mod02": 4,
+      "changed_records_vs_stock": 5,
+      "decision": "OFFLINE_RESOURCE_CANDIDATE_ONLY",
+      "flash_allowed": false
+    }
+  },
   "mod": "0.5",
   "model": "TYT UVL-15W",
   "recovery_proven": false,
@@ -35,8 +60,90 @@
       "size": 990848
     }
   },
-  "stock": null,
-  "stock_set_clean": false,
+  "resource_layouts": {
+    "Font 1.00.03.DAT": {
+      "payload_bytes": 2685746,
+      "records": 83931,
+      "spans": [
+        [
+          "0x454000",
+          "0x454020"
+        ],
+        [
+          "0x455000",
+          "0x514e16"
+        ],
+        [
+          "0x520000",
+          "0x5fd7b6"
+        ],
+        [
+          "0x620000",
+          "0x712546"
+        ]
+      ]
+    },
+    "Image 1.01.00.DAT": {
+      "payload_bytes": 2966944,
+      "records": 92717,
+      "spans": [
+        [
+          "0x170000",
+          "0x4445a0"
+        ]
+      ]
+    },
+    "Language 1.01.20.DAT": {
+      "payload_bytes": 187840,
+      "records": 5870,
+      "spans": [
+        [
+          "0x740000",
+          "0x76ddc0"
+        ]
+      ]
+    }
+  },
+  "review_zip_sha256": "1c2e693398ad0723013550d46cbc2a2b8f1eb48dfa2e559652075e5184de40ed",
+  "stock": {
+    "authenticity_independently_verified": false,
+    "calibration_activation_verified": false,
+    "candidate_set_matches": true,
+    "files": {
+      "Font 1.00.03.DAT": {
+        "copies": 1,
+        "exact_matches": 1,
+        "pass": true
+      },
+      "Image 1.01.00.DAT": {
+        "copies": 1,
+        "exact_matches": 1,
+        "pass": true
+      },
+      "Language 1.01.20.DAT": {
+        "copies": 1,
+        "exact_matches": 1,
+        "pass": true
+      },
+      "UVL-15W(R) 3.9.21 2026-09-21 15.32.16.Fir": {
+        "copies": 1,
+        "exact_matches": 1,
+        "pass": true
+      }
+    },
+    "flash_allowed": false,
+    "physical_recovery_verified": false,
+    "radio_io": false,
+    "target": "3.09.21"
+  },
+  "stock_header": {
+    "executable_offset": null,
+    "file_size_delta": 2064,
+    "length_field": 988784,
+    "timestamp": "2026-09-21 15:32:18",
+    "version": "3.09.21"
+  },
+  "stock_set_clean": true,
   "unexpected_resources": [],
   "verified_patch_ranges": []
 }

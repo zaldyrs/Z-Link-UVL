@@ -1,4 +1,12 @@
-# Z-Link UVL · 2026-12-12
+# Current handoff · 3.09.21 stock set verified · NO_GO
+
+The 2026-12-12 upload stock-30921-review.zip supersedes earlier requests for files. All four SHA256 values and sizes match. No further upload of the same stock data is needed. Keep vendor binaries private. See native/MOD05_PREFLIGHT.json and native/DEPLOYMENT_READINESS.md. The review archive is for analysis only.
+
+Two audits matched byte for byte. Historical MOD 0.3 and MOD 0.4B builds reproduced in memory. All 16 host C programs and 58 Python cases passed. No device operations. The next dependency is a verified application interface and TYT-supported packaging route for 3.09.21. The 2064-byte size delta supplies no executable offset. Require reviewed patch ranges, updater acceptance and proven rollback before deployment. Do not repeat failed generic decoding attempts.
+
+## Earlier milestones (historical)
+
+### Z-Link UVL · 2026-12-12
 
 Continue on dev/mod05-stock-native from the latest commit. Preserve the 3.09.21 stock implementation. The base before this milestone was 8c1e4e8. No radio I/O, device changes or release artifacts.
 
