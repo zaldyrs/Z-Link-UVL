@@ -1,6 +1,44 @@
 #include "zui.h"
 static const zui_screen menu[9]={ZUI_HOME,ZUI_MEMORY,ZUI_SAT_LIST,ZUI_APRS,ZUI_RADAR,ZUI_GPS,ZUI_SPECTRUM,ZUI_SYNC,ZUI_SETTINGS};
-void zui_init(zui_state*s){if(s)*s=(zui_state){0};}
+const char*zui_item_name(unsigned i){
+ static const char*const names[]={"Radio","Memory","Satellite","APRS","Radar","GPS","Spectrum","Bluetooth","Settings"};
+ return i<9?names[i]:"Unknown";
+}
+/* TYT V1.0 GPS_TIMEZONE_LIST. No automatic DST correction. */
+int zui_offset_minutes(unsigned zone){
+ static const int16_t minutes[]={-720,-660,-600,-570,-540,-480,-420,-360,-300,-240,-210,-180,-120,-60,
+  0,60,120,180,210,240,270,300,330,345,360,390,420,480,540,570,600,630,660,720,765,780,840};
+ return zone<37?minutes[zone]:0;
+}
+void zui_init(zui_state*s){
+ if(s)*s=(zui_state){.shortcut={4,3},.zone=14,.visibility_item=1};
+}
+static void preferences(zui_state*s,zui_key k){
+ if(k==ZKEY_UP||k==ZKEY_DOWN){
+  s->setting=(s->setting+(k==ZKEY_UP?4:1))%5;
+  return;
+ }
+ if(k!=ZKEY_LEFT&&k!=ZKEY_RIGHT&&k!=ZKEY_SELECT)return;
+ int delta=k==ZKEY_LEFT?-1:1;
+ switch(s->setting){
+ case 0:s->daylight^=1;break;
+ case 1:case 2:{
+  uint8_t*item=&s->shortcut[s->setting-1];
+  *item=(*item+9+delta)%9;
+  break;
+ }
+ case 3:s->zone=(s->zone+37+delta)%37;break;
+ case 4:
+  /* Keep Radio and Settings reachable. Hiding a tile leaves its PF action available. */
+  if(k==ZKEY_SELECT){
+   if(s->visibility_item<1||s->visibility_item>7)return;
+   s->hidden^=1u<<s->visibility_item;
+   if(s->menu==s->visibility_item)s->menu=8;
+  }
+  else s->visibility_item=1+(s->visibility_item+6+delta)%7;
+  break;
+ }
+}
 static void home(zui_state*s){s->screen=ZUI_HOME;s->notice=ZUI_NOTICE_NONE;}
 static int sat_available(const zsat_service_db*d,uint64_t now){
  zsat_service v;return d&&zsat_service_get(d,0,now,&v);
@@ -15,6 +53,7 @@ static void sat_list(zui_state*s,const zsat_service_db*d,uint64_t now){
 }
 static void select_menu(zui_state*s,const zsat_service_db*d,uint64_t now){
  if(s->menu>=9)s->menu=0;
+ if(menu[s->menu]==ZUI_SETTINGS)s->setting=0;
  if(menu[s->menu]==ZUI_SAT_LIST){sat_list(s,d,now);return;}
  s->screen=menu[s->menu];s->notice=s->screen==ZUI_HOME||s->screen==ZUI_SETTINGS?ZUI_NOTICE_NONE:ZUI_NOTICE_UNAVAILABLE;
 }
@@ -24,8 +63,13 @@ void zui_key_event(zui_state*s,zui_key k,const zsat_service_db*d,uint64_t now){
  if(k==ZKEY_PTT){s->notice=ZUI_NOTICE_RX_ONLY;return;}
  if(k==ZKEY_HOME){home(s);return;}
  if(k==ZKEY_MENU){s->screen=ZUI_MENU;s->notice=ZUI_NOTICE_NONE;return;}
- if(k==ZKEY_PF1){s->screen=ZUI_RADAR;s->notice=ZUI_NOTICE_UNAVAILABLE;return;}
- if(k==ZKEY_PF2){s->screen=ZUI_APRS;s->notice=ZUI_NOTICE_UNAVAILABLE;return;}
+ if(k==ZKEY_PF1||k==ZKEY_PF2){
+  unsigned previous=s->menu;
+  s->menu=s->shortcut[k==ZKEY_PF2];
+  select_menu(s,d,now);
+  s->menu=previous;
+  return;
+ }
  if(k==ZKEY_BACK){
   if(s->screen==ZUI_SAT_TRACK){s->screen=ZUI_SAT_LIST;s->notice=ZUI_NOTICE_NONE;}
   else if(s->screen==ZUI_MENU||s->screen==ZUI_HOME)home(s);
@@ -39,10 +83,13 @@ void zui_key_event(zui_state*s,zui_key k,const zsat_service_db*d,uint64_t now){
   break;
  case ZUI_MENU:
   if(s->menu>=9)s->menu=0;
-  if(k==ZKEY_LEFT)s->menu=(s->menu+8)%9;
-  if(k==ZKEY_RIGHT)s->menu=(s->menu+1)%9;
-  if(k==ZKEY_UP)s->menu=(s->menu+6)%9;
-  if(k==ZKEY_DOWN)s->menu=(s->menu+3)%9;
+  if(k==ZKEY_LEFT||k==ZKEY_RIGHT||k==ZKEY_UP||k==ZKEY_DOWN){
+   unsigned step=k==ZKEY_LEFT?8:k==ZKEY_RIGHT?1:k==ZKEY_UP?6:3;
+   for(unsigned i=0;i<9;i++){
+    s->menu=(s->menu+step)%9;
+    if(!(s->hidden&(1u<<s->menu)))break;
+   }
+  }
   if(k==ZKEY_SELECT)select_menu(s,d,now);
   break;
  case ZUI_SAT_LIST:
@@ -62,7 +109,7 @@ void zui_key_event(zui_state*s,zui_key k,const zsat_service_db*d,uint64_t now){
   if(k==ZKEY_SELECT)s->screen=ZUI_SAT_TRACK;
   s->notice=ZUI_NOTICE_NONE;break;
  case ZUI_SETTINGS:
-  if(k==ZKEY_SELECT)s->daylight^=1;
+  preferences(s,k);
   break;
  default:break;
  }

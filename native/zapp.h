@@ -20,7 +20,11 @@ typedef struct {
  zradio_state radio;
  zchannel_db channels;
  zaprs_db stations;
+ /* Newest first, decoded position reports only. */
+ zaprs_station recent[16];
+ uint8_t recent_count;
  zgps_fix gps;
+ zgps_motion motion;
  zsat_service_db satellite;
  uint64_t now;
  uint8_t clock_valid;

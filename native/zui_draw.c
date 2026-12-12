@@ -20,16 +20,17 @@ static void base(const zui_canvas*c,palette p,const char*title){
  r(c,0,294,240,26,p.panel);t(c,8,302,"BACK",p.fg,1);
 }
 void zui_draw_menu(const zui_canvas*c,const zui_state*s){
- static const char*const titles[]={"Radio","Memory","Satellite","APRS","Radar","GPS","Spectrum","Bluetooth","Settings"};
+
  static const char*const tags[]={"VFO","CH","SAT","APRS","GPS","FIX","RSSI","BT","SYS"};
  if(!ready(c)||!s)return;
  palette p=zui_colors(s);base(c,p,"Z-LINK MENU");
  for(unsigned i=0;i<9;i++){
+  if(s->hidden&(1u<<i))continue;
   int x=8+(int)(i%3)*76,y=41+(int)(i/3)*81;
   r(c,x,y,70,73,i==s->menu?p.selection:p.line);
   r(c,x+2,y+2,66,69,p.panel);
   t(c,x+8,y+15,tags[i],p.cyan,2);
-  t(c,x+4,y+53,titles[i],p.fg,1);
+  t(c,x+4,y+53,zui_item_name(i),p.fg,1);
  }
  t(c,186,302,"SELECT",p.cyan,1);
 }

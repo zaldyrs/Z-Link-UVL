@@ -35,33 +35,67 @@ static int coord(field f,field hemi,unsigned deg,int32_t*out){
  if(h=='S'||h=='W')*out=-*out;
  return 1;
 }
-int zgps_decode_gga(const char*s,size_t n,uint64_t received,zgps_fix*out){
- if(!out)return 0;
- *out=(zgps_fix){0};
+static unsigned fields(const char*s,size_t n,uint64_t received,const char*type,field*f){
  if(!s||n<12||n>96||!received||s[0]!='$')return 0;
  while(n&&(s[n-1]=='\r'||s[n-1]=='\n'))n--;
  if(n<10||s[n-3]!='*')return 0;
  int hi=hex(s[n-2]),lo=hex(s[n-1]);if(hi<0||lo<0)return 0;
  unsigned checksum=0;for(size_t i=1;i<n-3;i++)checksum^=(unsigned char)s[i];
  if(checksum!=(unsigned)(hi*16+lo))return 0;
- field f[15];unsigned count=0;size_t start=1;
+ unsigned count=0;size_t start=1;
  for(size_t i=1;i<=n-3;i++)if(i==n-3||s[i]==','){
   if(count>=15)return 0;
   f[count++]=(field){s+start,i-start};start=i+1;
  }
- if(count!=15||f[0].n!=5||memcmp(f[0].p+2,"GGA",3))return 0;
+ if(f[0].n!=5||memcmp(f[0].p+2,type,3))return 0;
  if(!((f[0].p[0]=='G'&&(f[0].p[1]=='P'||f[0].p[1]=='N'||f[0].p[1]=='L'||f[0].p[1]=='A'||f[0].p[1]=='B'))||(f[0].p[0]=='B'&&f[0].p[1]=='D')))return 0;
+ return count;
+}
+static int time_of_day(field f,uint32_t*out){
+ unsigned h,m;int32_t sec;
+ if(f.n<6||(f.n>6&&f.p[6]!='.'))return 0;
+ if(!number((field){f.p,2},23,&h)||!number((field){f.p+2,2},59,&m))return 0;
+ if(!decimal((field){f.p+4,f.n-4},1000,0,&sec)||sec>=60000)return 0;
+ *out=(h*3600u+m*60u)*1000u+(uint32_t)sec;
+ return 1;
+}
+/* RMC contributes motion only. A void report clears motion without creating a fix. */
+int zgps_decode_rmc(const char*s,size_t n,uint64_t received,zgps_motion*out){
+ if(!out)return 0;
+ *out=(zgps_motion){0};
+ field f[15];
+ unsigned count=fields(s,n,received,"RMC",f);
+ if(count<12||count>14||f[2].n!=1)return 0;
+ if(f[2].p[0]=='V')return 1;
+ if(f[2].p[0]!='A')return 0;
+ if(count>=13&&f[12].n&&(f[12].n!=1||!memchr("ADFR",f[12].p[0],4)))return 0;
+ zgps_motion motion={0};
+ int32_t lat,lon,speed,course;
+ if(!time_of_day(f[1],&motion.utc_ms_of_day)||
+    !coord(f[3],f[4],2,&lat)||!coord(f[5],f[6],3,&lon)||
+    !decimal(f[7],100,0,&speed)||speed>99999)return 0;
+ motion.speed_centi_knots=(uint32_t)speed;
+ if(f[8].n){
+  if(!decimal(f[8],100,0,&course)||course>=36000)return 0;
+  motion.has_course=speed!=0;
+  motion.course_cdeg=(uint16_t)course;
+ }
+ motion.received_utc=received;motion.valid=1;*out=motion;return 1;
+}
+int zgps_decode_gga(const char*s,size_t n,uint64_t received,zgps_fix*out){
+ if(!out)return 0;
+ *out=(zgps_fix){0};
+ field f[15];
+ if(fields(s,n,received,"GGA",f)!=15)return 0;
  unsigned q,sats;if(!number(f[6],8,&q)||!number(f[7],99,&sats))return 0;
  zgps_fix a={0};a.received_utc=received;a.quality=(uint8_t)q;a.satellites=(uint8_t)sats;
  if(!q){*out=a;return 1;}
  /* Only satellite-derived fixes: GPS/DGPS/PPS/RTK fixed or float. */
  if(q>5||f[1].n<6||!coord(f[2],f[3],2,&a.lat_e6)||!coord(f[4],f[5],3,&a.lon_e6))return 0;
- unsigned h,m;int32_t sec,hdop;
- if(!number((field){f[1].p,2},23,&h)||!number((field){f[1].p+2,2},59,&m))return 0;
- if(f[1].n>6&&f[1].p[6]!='.')return 0;
- if(!decimal((field){f[1].p+4,f[1].n-4},1000,0,&sec)||sec>=60000)return 0;
+ int32_t hdop;
+ if(!time_of_day(f[1],&a.utc_ms_of_day))return 0;
  if(!decimal(f[8],100,0,&hdop)||hdop>65535||!decimal(f[9],1000,1,&a.altitude_mm)||f[10].n!=1||f[10].p[0]!='M')return 0;
- a.utc_ms_of_day=(h*3600u+m*60u)*1000u+(uint32_t)sec;a.hdop_centi=(uint16_t)hdop;a.valid=1;*out=a;return 1;
+ a.hdop_centi=(uint16_t)hdop;a.valid=1;*out=a;return 1;
 }
 int zgps_fresh(const zgps_fix*f,uint64_t now,uint32_t age){return f&&f->valid&&now>=f->received_utc&&now-f->received_utc<=age;}
 

@@ -1,5 +1,6 @@
 #include "zapp.h"
 #include <stdio.h>
+#include <string.h>
 int zapp_sweep(zapp*a,uint32_t low,uint32_t step,const int16_t*dbm,size_t count){
  if(!a)return 0;
  if(!count&&!dbm){a->levels=NULL;a->bins=a->cursor=0;return 1;}
@@ -16,7 +17,8 @@ void zapp_init(zapp*a){
 void zapp_tick(zapp*a,uint64_t now){
  if(!a)return;
  if(!now||(a->clock_valid&&now<a->now)){
-  a->gps=(zgps_fix){0};a->satellite=(zsat_service_db){0};zaprs_init(&a->stations);
+  a->gps=(zgps_fix){0};a->motion=(zgps_motion){0};a->satellite=(zsat_service_db){0};zaprs_init(&a->stations);
+  memset(a->recent,0,sizeof a->recent);a->recent_count=0;
   a->ui.station=0;a->clock_valid=0;a->now=0;return;
  }
  a->now=now;a->clock_valid=1;
@@ -24,13 +26,23 @@ void zapp_tick(zapp*a,uint64_t now){
 int zapp_gps(zapp*a,const char*s,size_t n){
  if(!a||!a->clock_valid)return 0;
  zgps_fix f;
- if(!zgps_decode_gga(s,n,a->now,&f))return 0;
- a->gps=f;return 1;
+ if(zgps_decode_gga(s,n,a->now,&f)){
+  a->gps=f;
+  if(!f.valid)a->motion=(zgps_motion){0};
+  return 1;
+ }
+ zgps_motion motion;
+ if(!zgps_decode_rmc(s,n,a->now,&motion))return 0;
+ a->motion=motion;return 1;
 }
 int zapp_aprs(zapp*a,const uint8_t*f,size_t n){
  if(!a||!a->clock_valid)return 0;
  zaprs_station s;
- return zaprs_decode(f,n,a->now,&s)&&zaprs_update(&a->stations,&s);
+ if(!zaprs_decode(f,n,a->now,&s)||!zaprs_update(&a->stations,&s))return 0;
+ if(a->recent_count<16)a->recent_count++;
+ memmove(a->recent+1,a->recent,(a->recent_count-1)*sizeof s);
+ a->recent[0]=s;
+ return 1;
 }
 int zapp_satellite(zapp*a,const uint8_t*t,size_t nt,const uint8_t*s,size_t ns){
  if(!a||!a->clock_valid)return 0;
@@ -74,8 +86,11 @@ void zapp_key(zapp*a,zui_key k){
   if(k==ZKEY_UP||k==ZKEY_DOWN){browse(a,k==ZKEY_DOWN?1:-1);return;}
   if(k==ZKEY_SELECT&&zradio_select_memory(&a->radio,&a->channels,a->radio.active,a->ui.channel))k=ZKEY_HOME;
  }
- if(a->ui.screen==ZUI_RADAR&&k==ZKEY_SELECT)k=ZKEY_PF2;
- if(a->ui.screen==ZUI_APRS&&k==ZKEY_SELECT)k=ZKEY_PF1;
+ if((a->ui.screen==ZUI_RADAR||a->ui.screen==ZUI_APRS)&&k==ZKEY_SELECT){
+  a->ui.screen=a->ui.screen==ZUI_RADAR?ZUI_APRS:ZUI_RADAR;
+  a->ui.notice=ZUI_NOTICE_NONE;
+  return;
+ }
  if(a->ui.screen==ZUI_APRS||a->ui.screen==ZUI_RADAR){
   unsigned count=a->stations.count;
   if(count&&count<=ZAPRS_CAPACITY){
@@ -167,14 +182,28 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
   unsigned sec=a->gps.utc_ms_of_day/1000;
   snprintf(b,sizeof b,"UTC %02u:%02u:%02u",sec/3600,sec/60%60,sec%60);label(c,8,170,b,fg,1);
   snprintf(b,sizeof b,"ALT %.1f M",a->gps.altitude_mm/1000.0);label(c,8,192,b,fg,1);
+  unsigned local=(unsigned)((int)sec+86400+60*zui_offset_minutes(a->ui.zone))%86400;
+  snprintf(b,sizeof b,"LOCAL %02u:%02u:%02u",local/3600,local/60%60,local%60);label(c,8,214,b,fg,1);
+  const zgps_motion*m=&a->motion;
+  if(m->valid&&m->received_utc<=a->now&&a->now-m->received_utc<=10&&m->utc_ms_of_day/1000==sec){
+   snprintf(b,sizeof b,"SPEED %.2f KT",m->speed_centi_knots/100.0);label(c,8,236,b,fg,1);
+   if(m->has_course){
+    snprintf(b,sizeof b,"COURSE %.2f DEG TRUE",m->course_cdeg/100.0);label(c,8,258,b,fg,1);
+   }
+  }
  }else if(a->ui.screen==ZUI_APRS){
   snprintf(b,sizeof(b),"STATIONS %u",a->stations.count);label(c,8,48,b,accent,2);
   if(a->stations.count>ZAPRS_CAPACITY||a->ui.station>=a->stations.count)return;
-  for(unsigned i=1;i<a->stations.count&&i<=4;i++){
-   unsigned index=(a->ui.station+i)%a->stations.count;
-   label(c,8,177+16*(int)i,a->stations.rows[index].call,p.muted,1);
-  }
   const zaprs_station*s=&a->stations.rows[a->ui.station];
+  unsigned rows=0;
+  for(unsigned i=0;i<a->recent_count&&rows<4;i++){
+   const zaprs_station*old=&a->recent[i];
+   if(strcmp(old->call,s->call)||old->heard_utc>a->now)continue;
+   unsigned sec=(unsigned)(old->heard_utc%86400);
+   snprintf(b,sizeof b,"%02u:%02u:%02uZ %.5f %.5f",sec/3600,sec/60%60,sec%60,
+            old->lat_e6/1e6,old->lon_e6/1e6);
+   label(c,8,190+17*(int)rows++,b,p.muted,1);
+  }
   label(c,8,80,s->call,fg,2);
   snprintf(b,sizeof b,"%.5f %.5f",s->lat_e6/1e6,s->lon_e6/1e6);label(c,8,110,b,fg,1);
   double km,bearing;
@@ -208,8 +237,22 @@ void zapp_draw(const zapp*a,const zui_canvas*c){
   label(c,8,145,!a->satellite.services?"NO PASS DATA":
         a->now>=a->satellite.nav.valid_until?"PASS DATA EXPIRED":"PASS DATA LOADED",fg,1);
  }else if(a->ui.screen==ZUI_SETTINGS){
-  label(c,8,48,a->ui.daylight?"DAYLIGHT":"DARK",accent,2);
-  label(c,8,80,"SELECT THEME",fg,1);label(c,8,115,"Z-LINK MOD 0.5 HOST",p.muted,1);
+  const zui_state*u=&a->ui;
+  int offset=zui_offset_minutes(u->zone);
+  unsigned magnitude=(unsigned)(offset<0?-offset:offset);
+  for(unsigned i=0;i<5;i++){
+   int y=40+36*(int)i;
+   if(i==u->setting)c->rect(c->ctx,6,y,228,28,panel);
+   if(i==0)snprintf(b,sizeof b,"THEME   %s",u->daylight?"DAYLIGHT":"DARK");
+   else if(i<=2)snprintf(b,sizeof b,"PF%u     %s",i,zui_item_name(u->shortcut[i-1]));
+   else if(i==3)snprintf(b,sizeof b,"UTC     %c%02u:%02u",offset<0?'-':'+',magnitude/60,magnitude%60);
+   else snprintf(b,sizeof b,"MENU    %s  %s",zui_item_name(u->visibility_item),
+                 u->hidden&(1u<<u->visibility_item)?"HIDDEN":"SHOWN");
+   label(c,12,y+10,b,i==u->setting?accent:fg,1);
+  }
+  label(c,8,228,"UP/DOWN ROW    L/R CHANGE",fg,1);
+  if(u->setting==4)label(c,8,246,"SELECT SHOW/HIDE",accent,1);
+  label(c,8,270,"Z-LINK MOD 0.5 HOST",p.muted,1);
  }
  else label(c,8,48,"NOT AVAILABLE",fg,1);
 }

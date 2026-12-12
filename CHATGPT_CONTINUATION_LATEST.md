@@ -13,3 +13,7 @@ Continue on dev/mod05-stock-native from the latest commit. Preserve the 3.09.21 
 RECOVERY_BASELINE_V0228.md identifies 20261203161545_3690.zip as another source for all four exact 3.09.21 files. The 32 MiB transfer limit prevented a fresh comparison of this upload. The 0096 Bluetooth package is separate. The 1346 ZIP passed CRC and contains activation and language instructions only.
 
 From the folder containing the December 3 archive and the standalone script, run `py collect_stock_30921.py`. Upload stock-30921-review.zip for offline verification. The collector reads nested ZIPs, checks all four hashes and excludes other versions and programs. Synthetic nested ZIP tests passed on Linux. Actual package and Windows execution remain unverified. No flash authorization.
+
+## Session preferences, GPS motion and APRS history
+
+Host regression passed after adding configurable shortcuts, grid visibility, all 37 TYT time offsets, RMC motion and bounded position history. The preflight report remains unchanged. No native device writes. See native/MOD05_APPLICATION.md for controls. The 3690 upload still exceeds the executor's transfer limit and no individual stock files were visible. Historical hashes remain references. The original application interface, accepted repackaging and physical rollback remain unresolved. NO_GO.
