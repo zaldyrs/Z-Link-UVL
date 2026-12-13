@@ -1,5 +1,9 @@
 # Changelog
 
+## MOD 0.5 development · 2026-12-13
+
+Added offline stock and backup checks with scan-list diagnostics. Flashing remains blocked.
+
 ## MOD 0.5 development · 2026-12-12
 
 - Extended nine-function host navigation, unified the dark palette and added GPS, APRS, radar, satellite, memory, spectrum and synchronization views.

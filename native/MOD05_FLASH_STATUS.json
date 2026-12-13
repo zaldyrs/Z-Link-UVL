@@ -1,0 +1,19 @@
+{
+  "application_candidate": null,
+  "backups": {
+    "status": "not_checked"
+  },
+  "blockers": [
+    "no_verified_application_patch",
+    "no_supported_repackaging",
+    "no_updater_candidate",
+    "physical_recovery_unproven"
+  ],
+  "calibration_preservation_verified": false,
+  "decision": "NO_GO",
+  "flash_allowed": false,
+  "radio_io": false,
+  "rollback_verified": false,
+  "stock_matches": true,
+  "target": "TYT UVL-15W HW 2.05.00 FW 3.09.21"
+}
