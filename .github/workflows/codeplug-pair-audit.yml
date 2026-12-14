@@ -1,0 +1,29 @@
+name: Codeplug pair evidence
+on:
+  push:
+    paths:
+      - 'tools/codeplug_pair_audit.py'
+      - 'tools/codeplug_layout_audit.py'
+      - 'tools/july_codeplug_audit.py'
+      - 'tools/july_baseline.py'
+      - '.github/workflows/codeplug-pair-audit.yml'
+  pull_request:
+    paths:
+      - 'tools/codeplug_pair_audit.py'
+      - 'tools/codeplug_layout_audit.py'
+      - 'tools/july_codeplug_audit.py'
+      - 'tools/july_baseline.py'
+      - '.github/workflows/codeplug-pair-audit.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/july_codeplug_audit.py --test
+      - run: python tools/codeplug_layout_audit.py --test
+      - run: python tools/codeplug_pair_audit.py --test

@@ -1,0 +1,26 @@
+name: Companion readiness
+on:
+  push:
+    paths:
+      - 'tools/companion_readiness.py'
+      - 'tools/stock_cit*.py'
+      - '.github/workflows/companion-readiness.yml'
+  pull_request:
+    paths:
+      - 'tools/companion_readiness.py'
+      - 'tools/stock_cit*.py'
+      - '.github/workflows/companion-readiness.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/stock_cit_pass_plan.py --test
+      - run: python tools/stock_cit_live_pass.py --test
+      - run: python tools/stock_cit_session.py --test
+      - run: python tools/companion_readiness.py --test

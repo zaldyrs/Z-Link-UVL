@@ -1,0 +1,23 @@
+name: Companion waypoints
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - 'tests/companion_waypoints.cjs'
+      - '.github/workflows/companion-waypoints.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - 'tests/companion_waypoints.cjs'
+      - '.github/workflows/companion-waypoints.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/companion/aprs-map.js && node --check docs/companion/aprs.js && node tests/companion_waypoints.cjs

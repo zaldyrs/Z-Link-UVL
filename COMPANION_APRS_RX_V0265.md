@@ -1,0 +1,9 @@
+# V0.2.65 — first-stage AX.25/APRS receive decoder
+V0.2.64 CI 48322629443 passed, operator 6/6 local tests passed. Last physical command did not start because output file existed. No new physical BLE traffic evidence. Reference https://aprs.help/en/0.%20protocol/04-information-field/01-position-reports/ and https://www.aprs.org/doc/APRS101.PDF . Implements standard KISS payload extraction and AX.25 UI 03/F0, two to ten addresses, station callsign/SSID, only !/= uncompressed unambiguous positions. Mic-E, compressed, timestamped, objects/items, ambiguity, third party, telemetry and message unsupported. No FCS validation (standard KISS payload excludes FCS); actual TYT framing unverified. Source unknown rather than claiming RF vs internet or satellite. Timestamp is host notification processing time, not original packet time. No raw packets persisted; positions exported only with explicit --positions-output; local file contains received callsigns and coordinates, no upload. Existing files protected, both paths reserved before connection, no retry or transmit commands. Synthetic fixture only, never transmitted. CI browser contract fixture tagged demo.
+ 
+Run from updated repository:
+    py tools/companion_ble_rx.py --test
+    py tests/test_aprs_rx_decode.py
+    $id = Get-Date -Format 'yyyyMMdd-HHmmss'
+    py tools/companion_ble_rx.py --address CURRENT_MAC --seconds 120 --confirm-normal-rx --output "ble-rx-$id.json" --positions-output "aprs-rx-$id.json"
+Observe normal receive-only KISS mode, BLE selected if available, auto TX disabled, no PTT. Use current radio address and naturally occurring traffic. If positions exported, import in existing APRS Navigator via normalized JSON import. Empty file is not evidence of reception. Do not publish private data. Next gate actual incoming KISS data and validated position, then broader decoder support and optional supervised live feed. Browser PWA unchanged at v0.2.62. No firmware modifications.
