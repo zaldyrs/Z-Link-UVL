@@ -1,0 +1,60 @@
+name: Companion PWA
+on:
+  push:
+    paths:
+      - 'docs/companion/**'
+      - '.github/workflows/companion-pwa.yml'
+  pull_request:
+    paths:
+      - 'docs/companion/**'
+      - '.github/workflows/companion-pwa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/companion/pwa-shell.js && node --check docs/companion/sw.js && node --check docs/companion/aprs.js && node --check docs/companion/satellite.js
+      - name: Static shell contract, cache boundaries, GPX and PNG integrity
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),zlib=require('node:zlib');
+          const root='docs/companion/';
+          const S=require('./'+root+'sw.js'),G=require('./'+root+'aprs-gps.js');
+          const m=JSON.parse(fs.readFileSync(root+'manifest.webmanifest','utf8'));
+          assert.equal(m.scope,'./');assert.equal(m.display,'standalone');
+          const scope='https://example.test/companion/';
+          for(const a of S.ASSETS){assert.ok(fs.existsSync(root+a),a);assert.equal(S.keyFor('GET',scope+a,scope),scope+a)}
+          assert.equal(S.keyFor('GET',scope,scope),scope+'index.html');
+          for(const u of ['https://example.test/zlink-api/api/aprs/stations?limit=100','https://tile.openstreetmap.org/1/1/1.png',scope+'aprs.html?private=1',scope+'../settings.html',scope+'gps.json'])assert.equal(S.keyFor('GET',u,scope),null);
+          assert.equal(S.keyFor('POST',scope+'aprs.html',scope),null);
+          for(const name of ['index.html','aprs.html']){
+            const h=fs.readFileSync(root+name,'utf8');
+            assert.ok(h.includes('href="manifest.webmanifest"'));
+            assert.ok(h.includes('class="app-nav"'));
+            assert.ok(h.includes('id="offline-enable"'));
+            assert.ok(h.includes('src="pwa-shell.js"'));
+          }
+          for(const icon of m.icons){
+            const p=fs.readFileSync(root+icon.src),n=Number(icon.sizes.split('x')[0]);
+            assert.equal(p.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+            assert.equal(p.readUInt32BE(16),n);assert.equal(p.readUInt32BE(20),n);
+            let i=8,parts=[];while(i<p.length){const len=p.readUInt32BE(i);const kind=p.toString('ascii',i+4,i+8);if(kind==='IDAT')parts.push(p.subarray(i+8,i+8+len));i+=12+len;}
+            assert.equal(zlib.inflateSync(Buffer.concat(parts)).length,n*(1+n/4));
+          }
+          const now=Date.parse('2026-12-09T01:00:00Z');
+          const f=G.fix({timestamp:now,coords:{latitude:-6.6,longitude:106.8,accuracy:8,altitude:286,speed:2,heading:45}},now);
+          const xml=G.gpx([f]);assert.ok(xml.includes('lat="-6.6000000"'));assert.ok(xml.includes('<ele>286</ele>'));assert.ok(xml.includes('2026-12-09T01:00:00.000Z'));assert.throws(()=>G.gpx([]));assert.throws(()=>G.gpx([f,f]));
+          (async()=>{
+            const url=scope+'index.html';
+            const response=(body,type,extras={})=>{const r=new Response(body,{headers:{'content-type':type,...extras}});Object.defineProperty(r,'url',{value:url});return r};
+            await S.checkedResponse(url,'index.html',async()=>response('<link href="manifest.webmanifest">','text/html'));
+            await assert.rejects(()=>S.checkedResponse(url,'index.html',async()=>response('<html>Login</html>','text/html')));
+            await assert.rejects(()=>S.checkedResponse(url,'index.html',async()=>response('<link href="manifest.webmanifest">','text/html',{'cache-control':'no-store'})));
+            console.log('PWA cache contract and GPX PASS; not physical install test');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS

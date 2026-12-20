@@ -2,11 +2,14 @@
 Reads only explicitly selected backup files and an extracted stock recovery directory.
 """
 import argparse
+import hashlib
+import datetime as dt
 import json
 import pathlib
 import tempfile
 import unittest
-from flash_preflight import compare, read_bounded, RAW
+from flash_preflight import compare, codeplug, read_bounded, RAW
+from codeplug_layout_audit import audit
 from recovery_set_30921 import assess as recovery_assess
 
 def assess(first, second, folder, independent=False, recovery_check=recovery_assess):
@@ -17,23 +20,46 @@ def assess(first, second, folder, independent=False, recovery_check=recovery_ass
                 "supported bootloader image format and application boundaries",
                 "calibration and activation preservation and verified rollback",
                 "physical TX inhibit and bench validation"]}
-    if first is not None and second is not None:
+    report["evaluated_utc"]=dt.datetime.now(dt.timezone.utc).isoformat()
+    report["decision"]="NO_GO"
+    # Validate each independent evidence lane even if the other is missing.
+    try:
+        if first is None or second is None:
+            raise ValueError("Two independently read images required")
+        if not first.is_file() or not second.is_file():
+            raise ValueError("Both backup paths must be existing regular files")
         if first.samefile(second):
-            report["checks"]["codeplug"]={"pass":False,"error":"Same physical file supplied twice"}
-        else:
-            result=compare(read_bounded(first,RAW+4096),read_bounded(second,RAW+4096))
-            result["operator_confirmed_independent_reads"]=independent
-            result["pass"]=result["payloads_match"] and independent
-            report["checks"]["codeplug"]=result
-    else:
-        report["checks"]["codeplug"]={"pass":False,"error":"Two independently read images required"}
-    if folder is not None:
+            raise ValueError("Same physical file supplied twice")
+        raw_a=read_bounded(first,RAW+4096)
+        raw_b=read_bounded(second,RAW+4096)
+        payload_a,_=codeplug(raw_a)
+        payload_b,_=codeplug(raw_b)
+        result=compare(raw_a,raw_b)
+        layouts=[audit(payload_a),audit(payload_b)]
+        result["layout_audits"]=layouts
+        result["both_v2_markers"]=all(a["layout"]==2 and a["layout_verified"] for a in layouts)
+        result["operator_confirmed_independent_reads"]=bool(independent)
+        result["independent_reads_verified"]=False  # operator claim is not attestation
+        result["local_sha256"]={
+            "first_file":hashlib.sha256(raw_a).hexdigest(),
+            "second_file":hashlib.sha256(raw_b).hexdigest(),
+            "first_payload":hashlib.sha256(payload_a).hexdigest(),
+            "second_payload":hashlib.sha256(payload_b).hexdigest()}
+        result["pass"]=result["payloads_match"] and bool(independent) and result["both_v2_markers"]
+        result["scope"]="Codeplug consistency and reported acquisition only; layout marker is not proof of radio origin"
+        report["checks"]["codeplug"]=result
+    except (ValueError,OSError):
+        # Avoid printing local paths/device-identifying filenames.
+        report["checks"]["codeplug"]={"pass":False,"error":"Missing, duplicate, malformed or unreadable backup files"}
+    try:
+        if folder is None:
+            raise ValueError("Stock directory required")
         stock=recovery_check(folder)
-        report["checks"]["recovery"]=stock
-    else:
-        stock={"candidate_set_matches":False}
-        report["checks"]["recovery"]=stock
+    except (ValueError,OSError):
+        stock={"candidate_set_matches":False,"error":"Missing or unreadable stock recovery directory"}
+    report["checks"]["recovery"]=stock
     report["offline_prerequisites_pass"]=bool(report["checks"]["codeplug"]["pass"] and stock["candidate_set_matches"])
+    report["backup_scope"]="100 KiB programming area only; not full MCU, calibration or activation"
     report["physical_recovery_verified"]=False
     report["calibration_backup_verified"]=False
     return report
@@ -43,7 +69,10 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d)
             a=root/"a.img"; b=root/"b.img"
-            a.write_bytes(bytes(RAW)); b.write_bytes(bytes(RAW))
+            fixture=bytearray([255])*RAW
+            fixture[0x16B00:0x16B05]=b"EDG1\x02"
+            fixture[0xD000:0xD07D]=bytes(125)
+            a.write_bytes(fixture); b.write_bytes(fixture)
             ok=lambda p:{"candidate_set_matches":True}
             self.assertFalse(assess(a,a,root,True,ok)["offline_prerequisites_pass"])
             self.assertFalse(assess(a,b,root,False,ok)["offline_prerequisites_pass"])
@@ -51,8 +80,35 @@ class Tests(unittest.TestCase):
             self.assertTrue(r["offline_prerequisites_pass"])
             self.assertFalse(r["flash_allowed"])
             self.assertFalse(r["physical_recovery_verified"])
-            b.write_bytes(b"x"+bytes(RAW-1))
+            self.assertTrue(r["checks"]["codeplug"]["both_v2_markers"])
+            self.assertEqual(r["checks"]["codeplug"]["local_sha256"]["first_payload"],r["checks"]["codeplug"]["local_sha256"]["second_payload"])
+            self.assertFalse(r["checks"]["codeplug"]["independent_reads_verified"])
+            self.assertEqual(r["decision"],"NO_GO")
+            b.write_bytes(b"x"+fixture[1:])
             self.assertFalse(assess(a,b,root,True,ok)["offline_prerequisites_pass"])
+    def test_false_pass_and_independent_lanes(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d)
+            a=root/"a.img";b=root/"b.img"
+            a.write_bytes(bytes(RAW));b.write_bytes(bytes(RAW))
+            ok=lambda _:{"candidate_set_matches":True}
+            r=assess(a,b,root,True,ok)
+            self.assertFalse(r["offline_prerequisites_pass"])
+            self.assertTrue(r["checks"]["codeplug"]["payloads_match"])
+            self.assertFalse(r["checks"]["codeplug"]["both_v2_markers"])
+            self.assertTrue(r["checks"]["recovery"]["candidate_set_matches"])
+            r=assess(a,root/"missing.img",root,True,ok)
+            self.assertFalse(r["checks"]["codeplug"]["pass"])
+            self.assertTrue(r["checks"]["recovery"]["candidate_set_matches"])
+            fixture=bytearray([255])*RAW
+            fixture[0x16B00:0x16B05]=b"EDG1\x02"
+            fixture[0xD000:0xD07D]=bytes(125)
+            a.write_bytes(fixture);b.write_bytes(fixture)
+            def unavailable(_): raise OSError("missing")
+            r=assess(a,b,root,True,unavailable)
+            self.assertTrue(r["checks"]["codeplug"]["pass"])
+            self.assertFalse(r["offline_prerequisites_pass"])
+            self.assertFalse(r["flash_allowed"])
     def test_missing(self):
         self.assertFalse(assess(None,None,None)["offline_prerequisites_pass"])
 

@@ -37,7 +37,7 @@ def monitor(s, count=30, interval=1.0, emit=None, reader=read_one,
             "max_response_ms": max(timings) if timings else None,
             "error": error, "retry_sent": False}
 
-def run(port, count, interval):
+def run(port, count, interval, emit=None):
     import serial
     from serial.tools import list_ports
     if len([x for x in list_ports.comports() if x.device.upper()==port.upper()
@@ -50,7 +50,7 @@ def run(port, count, interval):
     s.port = port
     with s:
         return monitor(s, count, interval,
-                       emit=lambda row: print(json.dumps(row), flush=True))
+                       emit=emit if emit is not None else lambda row: print(json.dumps(row), flush=True))
 
 class Tests(unittest.TestCase):
     def test_sequence(self):

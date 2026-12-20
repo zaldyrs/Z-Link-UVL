@@ -1,0 +1,10 @@
+# V0.2.56 — APRS live feed client and foreground GPS
+Preserves stock TYT and offline APRS navigation. New aprs-live.js uses only same-origin GET /zlink-api/api/aprs/tracks?hours=0.5 then /zlink-api/api/aprs/stations?limit=100. Requires existing authorized ZLINK-V11 web session on the deployed origin. No credentials stored, token requested, server authorization bypass or cross-origin endpoint. Explicit start/stop; 30 seconds between completed polls, 12-second request timeout, 4 MiB bound per response, redirects rejected; stops on first error or hidden page. Last snapshot retained and labeled not live upon failure. Snapshot timing races are still possible; the existing adapter rejects conflicting/newer history. Local static preview supports imported snapshots but does not provide server APIs.
+
+New aprs-gps.js uses explicit foreground browser watchPosition with stop on visibility change/page exit, no background tracking or transmission. Fix validation requires age <=30 seconds, accuracy <=100 m, and no future clock beyond 5 seconds. Speed in km/h; course shown only from moving valid fix. Breadcrumbs sampled at >=5 seconds, with movement exceeding reported accuracy/10 m or 60-second interval; retained up to 2000 fixes and pruned to six hours on accepted updates. Memory only, clearable; newest 100 listed. New import/demo clears tracks and stops feeds. Optional OSM map follow requires manual online map enable and checkbox; viewed coordinates may be inferred by tile provider. Relative plot works without network. No offline tile packs or topography yet.
+
+## Validation
+Unit and mocked API/GPS tests in aprs-companion.yml; physical browser and production authenticated endpoint validation still required. No deployed server changes. No TYT CI-T, APRS radio extraction, BLE, beacon, TX, firmware flashing or calibration writes. Physical satellite receive session remains pending.
+
+## Next
+Browser integration smoke test, production same-origin hosting/auth review, map-first PWA and local export of GPS track (explicit action only). Terrain provider/offline maps require a supported license and separate validation.
